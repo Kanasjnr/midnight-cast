@@ -133,6 +133,9 @@ describe("the examples' toolchain against a project", () => {
     // the check says so, but #88 isn't the move it needs.
     expect(upgrade("ledger-9", { "@midnight-ntwrk/midnight-js-contracts": "5.0.1" })).toBeUndefined();
     expect(upgrade("current", { "@midnightntwrk/midnight-js-contracts": "6.0.0" })).toBeUndefined();
+    // A range that also admits 5 has made the move, though it fails the check against the examples' 6.
+    expect(upgrade("either", { "@midnight-ntwrk/midnight-js-contracts": "^4.0.0 || ^5.0.0" })).toBeUndefined();
+    expect(upgrade("span", { "@midnight-ntwrk/midnight-js-contracts": ">=4.0.0 <6" })).toBeUndefined();
     // Halfway through the move is still behind.
     expect(upgrade("mixed", { "@midnight-ntwrk/midnight-js-contracts": "4.1.1", "@midnight-ntwrk/midnight-js-types": "5.0.0" })?.example).toBe("hello-world");
     expect(upgrade("none", {})).toBeUndefined();
