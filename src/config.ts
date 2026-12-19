@@ -15,7 +15,9 @@ import {
   networkProjectIdEnv,
   pluginProjectIdEnv,
   projectIdNetwork,
+  blockfrostShutdownWarning,
   isRetiredUrl,
+  servedNetwork,
   missingProjectIdError,
   retiredEndpointWarning,
   takeProjectId,
@@ -152,6 +154,10 @@ export function resolveNetwork(
 
   const retired = [merged.rpc, merged.indexerHttp].filter(isRetiredUrl);
   if (retired.length > 0) warn(retiredEndpointWarning(networkName, retired));
+  else if (usesBlockfrost(merged)) {
+    const shutdown = blockfrostShutdownWarning(networkName, servedNetwork(merged, networkName));
+    if (shutdown) warn(shutdown);
+  }
 
   const projectId = attachProjectId(merged, networkName, flags, fromFile, requireProjectId);
   return {
