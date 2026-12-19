@@ -215,9 +215,10 @@ export function examplesUpgrade(
   const behind = checks.some((check) => {
     if (check.ok || !check.label.startsWith("midnight-js")) return false;
     const major = migration.midnightJs ?? Number(check.expected.split(".")[0]);
-    // Any spec a major behind, including a project halfway through the move. A spec that admits the examples'
-    // version, such as ^4.0.0 || ^5.0.0, can't fail the check, so it never gets here.
-    return check.live.split(", ").some((spec) => belowMajor(spec, major));
+    // Any spec below the major the migration moved to, including a project halfway through the move. A spec that
+    // also admits that major, such as ^4.0.0 || ^5.0.0 once the examples are past it, has made the move.
+    const admitsMajor = (spec: string) => satisfies(spec, `${major}.0.0`) === true || satisfies(spec, `${major}.999.999`) === true;
+    return check.live.split(", ").some((spec) => belowMajor(spec, major) && !admitsMajor(spec));
   });
   if (!behind) return undefined;
   const contracts = new Set(compactFiles.map((f) => basename(f.file)));
