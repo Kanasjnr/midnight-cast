@@ -139,7 +139,7 @@ function ledgerMapMismatch(options: DecodeOptions, data: ErrorCodesFile, chosen 
   const row = loadSupportMatrix().networks[options.network];
   // A newer ledger of the same major reads with the same map, but its node can still renumber a code: say so.
   if (!noMapForNetwork(options.network)) {
-    if (!row?.ledger || row.ledger === data.ledger || data.alsoCovers?.includes(row.ledger)) return undefined;
+    if (!row?.ledger || coversLedger(data, row.ledger)) return undefined;
     return (
       `Warning: this map is ledger ${data.ledger}'s, and ${options.network} runs ledger ${row.ledger}. ` +
       `Codes usually keep their meaning within a ledger, but check ${data.docUrl} if this one doesn't fit`
@@ -166,6 +166,10 @@ function otherLedgers(code: string, data: ErrorCodesFile): Array<{ ledger: strin
 
 const nodeOf = (map: ErrorCodesFile) => (map.nodeTag ? `node ${map.nodeTag.replace(/^node-/, "")}` : `ledger ${map.ledger}`);
 
+/** Whether the map was checked for this ledger: its own, or one it also covers. */
+const coversLedger = (data: ErrorCodesFile, ledger: string | undefined) =>
+  ledger !== undefined && (ledger === data.ledger || (data.alsoCovers?.includes(ledger) ?? false));
+
 function ledgerMapMeta(options: DecodeOptions, data: ErrorCodesFile, chosen = false): string | undefined {
   if (!data.updated) return undefined;
 
@@ -175,7 +179,7 @@ function ledgerMapMeta(options: DecodeOptions, data: ErrorCodesFile, chosen = fa
     if (row?.ledger) {
       // A map chosen on purpose for a code the network's ledger doesn't use isn't a mismatch: the Ledger line says why.
       const mismatch =
-        !chosen && data.ledger && data.ledger !== row.ledger
+        !chosen && !coversLedger(data, row.ledger)
           ? ` — matrix expects ${row.ledger}`
           : "";
       return `Map:    ledger ${data.ledger ?? row.ledger} (${options.network}, updated ${data.updated})${mismatch}`;
@@ -189,7 +193,7 @@ function ledgerMapMeta(options: DecodeOptions, data: ErrorCodesFile, chosen = fa
 
   if (data.ledger) {
     const networks = Object.entries(loadSupportMatrix().networks)
-      .filter(([name, row]) => row.ledger === data.ledger && name !== "local")
+      .filter(([name, row]) => coversLedger(data, row.ledger) && name !== "local")
       .map(([name]) => name);
     const on = networks.length ? `the ledger ${runs(networks)}` : "no public network's ledger";
     return `Map:    ledger ${data.ledger} (${on}; updated ${data.updated}; pass --network to check yours)`;
