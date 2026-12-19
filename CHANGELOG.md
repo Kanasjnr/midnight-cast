@@ -15,6 +15,7 @@
 - Preprod and mainnet run node 2.1.300 on runtime spec 2001300 (ledger 9.1.0.2), as their nodes report and Midnight's published matrix lists; 0.3.0 reported mainnet's runtime spec as a mismatch. Node 2.1.300 is their minimum. Preview stays on 2.1.101 and 2001100, since its runtime hasn't moved. Every network's project pins move to Compact runtime 0.22.0 and the Midnight.js 6.0.0 indexer data provider
 
 ### Decode
+- A Compact runtime version in a pasted error is read whole and compared as numbers, so 0.100.0 counts as Ledger 9's and stray text such as `compact-runtime: 3.1.` doesn't. The `Map:` line counts the public networks, as the known messages do, so a network only a `support-matrix.json` override adds appears in neither
 - The service desk runbooks `decode --raw` links are refreshed to midnightntwrk/servicedesk `2fa9c25`: 138 lookup rows across 18 runbooks, up from 95 across 17. They add the runbook for the browser WASM prover, and rows for AI-written SDK code (missing `midnight-js-` packages, `setNetworkId`, the old npm scope's registries), Compact compile errors such as `contract implements failure`, ZKIR key-generation failures, batched contract deploys and toolchain version mismatches. The service desk rewrote its runbook for AI-written SDK code for Midnight.js 6, so some strings no longer link it: `Cannot find module '@midnight-ntwrk/` is now `@midnight-ntwrk/midnight-js-`, and `checkRuntimeVersion`, `unknown network ID`, `addIntent`, `pendingOutputs`, `setContractAddress`, `Property 'midnight' does not exist on type 'Window` and the bare `has no exported member` are gone from its table
 - A few of the service desk's strings turn up in errors from any tool: `connect ECONNREFUSED`, `Giving up.`, `registry.npmjs.org`, `npm.pkg.github.com`, `No matching version found for`, `has no exported member named` and `is undefined for contract`. A row that matches on one of them alone now links its runbook only when the error also shows what it's about, such as the proof server's port 6300 or a `@midnight-ntwrk/` package, so a refused indexer connection isn't sent to the proof-server runbook, and an npm 404 for any package isn't sent to the one for AI-written Midnight code
 - The Ledger 9 error map follows node 2.1.300, whose code table is the same as node 2.1.101's, and covers ledger 9.1.0.0 too (`alsoCovers`), so neither preprod and mainnet on 9.1.0.2 nor preview on 9.1.0.0 gets a map warning
@@ -25,6 +26,7 @@
 - The upgrade pointer to midnight-examples#88, the Ledger 9 migration, shows only for a project below Midnight.js 5, the major that pull request moved to; a project on 5 is told it's behind the examples' 6 without being sent to a migration it has already made
 
 ### Tests & CI
+- `npm run error-codes` no longer compares a map for a ledger no network runs, and that records no node release, with mainnet's table, which is another ledger's and read as a large drift: it reports that map as not checked, a failed check rather than one to re-run, and still checks the others
 - Preprod's and mainnet's fixtures are re-recorded on runtime 2001300
 
 ## 0.3.0 (25 November 2026)
