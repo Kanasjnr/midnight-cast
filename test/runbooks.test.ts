@@ -63,7 +63,7 @@ describe("the service desk's runbooks in decode", () => {
     expect((proving.data as { warnings: string[] }).warnings).toEqual([expect.stringContaining("proof-server")]);
     const word = decodeCommand([], { json: true, raw: "EBADENGINE" }).data as object;
     expect(word).not.toHaveProperty("warnings");
-    expect(titles("Cannot find module '@midnight-ntwrk/ledger-v7'")).toEqual([index.runbooks["sdk-ai-generated-code-errors-runbook"]!.title]);
+    expect(titles("Cannot find module '@midnight-ntwrk/midnight-js-contracts'")).toEqual([index.runbooks["sdk-ai-generated-code-errors-runbook"]!.title]);
   });
 
   it("doesn't put a row's conditional runbook first once its first runbook is listed", () => {
