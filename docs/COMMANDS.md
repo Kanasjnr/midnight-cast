@@ -625,11 +625,11 @@ midnight-cast examples "verify a signature in a circuit" --json
 Example output (cut short):
 
 ```text
-Midnight's examples for "dust sponsorship" (midnightntwrk/midnight-examples at c37451a, Ledger 9, pinned to Compact language 0.28, Compact compiler 0.36.1, @midnight-ntwrk/midnight-js-* 5.0.1)
+Midnight's examples for "dust sponsorship" (midnightntwrk/midnight-examples at 1cfc18e, Ledger 9, pinned to Compact language 0.29, Compact compiler 0.37.0, @midnightntwrk/midnight-js-* 6.0.0)
 
 private-party: Private on-chain data, access control, and DUST sponsorship: one wallet pays the fees for another's transaction
   Having a sponsor wallet pay the DUST fee and submit: examples/private-party/src/sponsor.ts:97-116
-    https://github.com/midnightntwrk/midnight-examples/blob/c37451a…/examples/private-party/src/sponsor.ts#L97-L116
+    https://github.com/midnightntwrk/midnight-examples/blob/1cfc18e…/examples/private-party/src/sponsor.ts#L97-L116
 
     export async function sponsorAndSubmit(
     …
