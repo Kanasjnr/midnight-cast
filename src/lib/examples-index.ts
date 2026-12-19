@@ -38,6 +38,8 @@ export interface ExamplesIndex {
 export interface ExamplesMigration {
   pr: number;
   url: string;
+  /** The Midnight.js major the pull request moved the examples to: a project below it hasn't made this move. */
+  midnightJs?: number;
   /** Each example's own changed code, linked to its diff in the pull request. */
   examples: Record<string, Array<{ path: string; url: string }>>;
 }

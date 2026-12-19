@@ -20,11 +20,12 @@ describe("decodeCommand", () => {
     expect(data.kind).toBe("ledger");
     expect(data.code).toBe(170);
     expect(data.name).toBe("InvalidDustSpendProof");
-    // Every network runs Ledger 9, so each reads the Ledger 9 map, with no warning.
-    expect(data.ledger).toBe("9.1.0.0");
-    for (const network of ["preview", "preprod", "mainnet"]) {
+    // Every network runs Ledger 9, so each reads the Ledger 9 map, with no warning: the map follows 9.1.0.2, which
+    // preprod and mainnet run, and covers 9.1.0.0, which preview runs.
+    expect(data.ledger).toBe("9.1.0.2");
+    for (const [network, ledger] of [["preview", "9.1.0.0"], ["preprod", "9.1.0.2"], ["mainnet", "9.1.0.2"]] as const) {
       const on = decodeCommand(["170"], { json: true, network }).data as { ledger: string; networkLedger?: string; mapMismatch?: string };
-      expect(on, network).toMatchObject({ ledger: "9.1.0.0", networkLedger: "9.1.0.0" });
+      expect(on, network).toMatchObject({ ledger: "9.1.0.2", networkLedger: ledger });
       expect(on.mapMismatch, network).toBeUndefined();
     }
   });
@@ -40,16 +41,21 @@ describe("decodeCommand", () => {
   it("warns when a network runs a ledger none of the bundled maps covers", () =>
     withSupportMatrix({ preview: { ledger: "10.0.0" } }, () => {
       const data = decodeCommand(["170"], { json: true, network: "preview" }).data as { ledger: string; mapMismatch?: string };
-      expect(data.ledger).toBe("9.1.0.0");
-      expect(data.mapMismatch).toContain("cover ledgers 9.1.0.0 and 8.1.3, but preview runs ledger 10.0.0");
+      expect(data.ledger).toBe("9.1.0.2");
+      expect(data.mapMismatch).toContain("cover ledgers 9.1.0.2 and 8.1.3, but preview runs ledger 10.0.0");
     }));
 
   it("warns in JSON when a network runs a newer ledger of the same major as the map", () =>
     withSupportMatrix({ mainnet: { ledger: "9.2.0.0" } }, () => {
       const data = decodeCommand(["230"], { json: true, network: "mainnet" }).data as { ledger: string; mapMismatch?: string };
-      expect(data.ledger).toBe("9.1.0.0");
-      expect(data.mapMismatch).toContain("this map is ledger 9.1.0.0's, and mainnet runs ledger 9.2.0.0");
+      expect(data.ledger).toBe("9.1.0.2");
+      expect(data.mapMismatch).toContain("this map is ledger 9.1.0.2's, and mainnet runs ledger 9.2.0.0");
     }));
+
+  it("shows no mismatch on the Map line for a ledger the map covers, and counts its networks", () => {
+    expect(decodeCommand(["170"], { network: "preview" }).data as string).toMatch(/Map: {4}ledger 9\.1\.0\.2 \(preview, updated [\d-]+\)\n/);
+    expect(decodeCommand(["170"], {}).data as string).toContain("(the ledger Preview, Preprod and Mainnet run;");
+  });
 
   it("labels the map a retired code was read with when the network's ledger isn't known", () => {
     const text = decodeCommand(["182"], { network: "local" }).data as string;
@@ -58,7 +64,7 @@ describe("decodeCommand", () => {
 
   it("explains a code Ledger 9 retired, with the codes that replaced it", () => {
     const data = decodeCommand(["182"], { json: true, network: "mainnet" }).data as { name: string; ledger: string; retired: { on: string; replacedBy: number[]; note: string } };
-    expect(data).toMatchObject({ name: "TransactionApplicationError", ledger: "8.1.3", retired: { on: "9.1.0.0", replacedBy: [228, 229, 230] } });
+    expect(data).toMatchObject({ name: "TransactionApplicationError", ledger: "8.1.3", retired: { on: "9.1.0.2", replacedBy: [228, 229, 230] } });
     expect(data.retired.note).toContain("returns 228, 229 or 230 instead");
   });
 
@@ -93,7 +99,7 @@ describe("decodeCommand", () => {
   it("says when a code is read with another ledger's map, and for a network whose ledger isn't known", () =>
     withSupportMatrix({ preprod: LEDGER_8_ROW }, () => {
       const onEight = decodeCommand(["228"], { json: true, network: "preprod" }).data as { ledger: string; notOnLedger?: { ledger: string; note: string } };
-      expect(onEight).toMatchObject({ ledger: "9.1.0.0", notOnLedger: { ledger: "8.1.3", note: expect.stringContaining("doesn't use 228") } });
+      expect(onEight).toMatchObject({ ledger: "9.1.0.2", notOnLedger: { ledger: "8.1.3", note: expect.stringContaining("doesn't use 228") } });
       const local = decodeCommand(["239"], { json: true, network: "local" }).data as { otherLedgersNote?: string };
       expect(local.otherLedgersNote).toContain("On ledger 8.1.3 (node 1.0.400), 239 isn't used");
       const text = decodeCommand(["182"], { network: "mainnet" }).data as string;

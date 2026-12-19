@@ -1,7 +1,7 @@
 import { RETIRED, RETIRED_HOSTS, blockfrostProject, networkTitle as title } from "./blockfrost.js";
 import type { NextStep } from "../output.js";
 import { loadSupportMatrix } from "./versions.js";
-import { FORKED_IN_PLACE, LEDGER_8_LAST_SPEC, PUBLIC_NETWORKS, ledgerMajor, names, publicNetworks, runs } from "./network-names.js";
+import { FORKED_IN_PLACE, LEDGER_8_LAST_SPEC, LEDGER_9_FIRST_SPEC, PUBLIC_NETWORKS, ledgerMajor, names, publicNetworks, runs } from "./network-names.js";
 
 export interface KnownMessage {
   id: string;
@@ -77,6 +77,24 @@ const PATTERNS: Pattern[] = [
           ...base,
           description: `The ${reader} doesn't know runtime spec_version ${spec}, which ${names(history)} ran before ${history.length > 1 ? "their" : "its"} Ledger 9 upgrade. Those blocks are still in ${chain}, so ${fromIndexer ? "an indexer" : "a node or toolkit"} syncing ${own || forked.length === 1 ? "it" : "one of them"} from genesis reads them and needs a release that knows both runtimes.`,
           fix: upgradeAdvice(component, history, versionOf, "now") ?? "Upgrade it to the release the network runs now.",
+        };
+      }
+      // The first Ledger 9 runtime is also in the history of every network that has since moved past it, such as
+      // mainnet on 2001300: a tool syncing one of those needs the release it runs now, not the one that ran this.
+      const movedPast =
+        spec === LEDGER_9_FIRST_SPEC ? publicNetworks(matrix).filter((name) => (matrix[name]?.runtimeSpec ?? 0) > spec) : [];
+      const pastHere = network !== undefined && movedPast.includes(network);
+      if (pastHere || (!network && movedPast.length)) {
+        const history = pastHere ? [network!] : movedPast;
+        const still = pastHere ? [] : on;
+        return {
+          ...base,
+          description:
+            `The ${reader} doesn't know runtime spec_version ${spec}, ${still.length ? `which ${runs(still)}, and ` : "which "}` +
+            `${names(history)} ran from ${history.length > 1 ? "their" : "its"} Ledger 9 fork until moving to a later runtime. Those blocks are still in ` +
+            `${history.length > 1 ? "each of those chains' history" : "the chain's history"}, so ${fromIndexer ? "an indexer" : "a node or toolkit"} syncing ` +
+            `${history.length > 1 ? "one of them" : "it"} from genesis reads them and needs a release that knows both runtimes.`,
+          fix: upgradeAdvice(component, [...still, ...history], versionOf, "now") ?? "Upgrade it to the release the network runs now.",
         };
       }
       const advice = upgradeAdvice(component, on, versionOf);

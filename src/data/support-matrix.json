@@ -1,6 +1,6 @@
 {
   "docUrl": "https://docs.midnight.network/relnotes/support-matrix",
-  "updated": "2026-11",
+  "updated": "2026-12",
   "networks": {
     "preview": {
       "node": "2.1.101",
@@ -14,43 +14,43 @@
       "onChainRuntime": "4.0.2",
       "packages": {
         "@midnight-ntwrk/ledger-v9": "1.0.2",
-        "@midnight-ntwrk/compact-runtime": "0.21.0",
+        "@midnight-ntwrk/compact-runtime": "0.22.0",
         "@midnight-ntwrk/onchain-runtime-v4": "4.0.2",
-        "@midnight-ntwrk/midnight-js-indexer-public-data-provider": "5.0.1"
+        "@midnight-ntwrk/midnight-js-indexer-public-data-provider": "6.0.0"
       }
     },
     "preprod": {
-      "node": "2.1.101",
-      "minNode": "2.1.101",
-      "minNodeReason": "the network upgraded in place to Ledger 9 (runtime spec 2001100) with node 2.1.101 on 9 November 2026",
-      "runtimeSpec": 2001100,
-      "ledger": "9.1.0.0",
+      "node": "2.1.300",
+      "minNode": "2.1.300",
+      "minNodeReason": "the network's runtime moved to spec 2001300, which node 2.1.300 runs; older Ledger 9 nodes can't follow it",
+      "runtimeSpec": 2001300,
+      "ledger": "9.1.0.2",
       "indexer": "4.4.101",
       "indexerApi": "v4",
       "proofServer": "9.0.2",
       "onChainRuntime": "4.0.2",
       "packages": {
         "@midnight-ntwrk/ledger-v9": "1.0.2",
-        "@midnight-ntwrk/compact-runtime": "0.21.0",
+        "@midnight-ntwrk/compact-runtime": "0.22.0",
         "@midnight-ntwrk/onchain-runtime-v4": "4.0.2",
-        "@midnight-ntwrk/midnight-js-indexer-public-data-provider": "5.0.1"
+        "@midnight-ntwrk/midnight-js-indexer-public-data-provider": "6.0.0"
       }
     },
     "mainnet": {
-      "node": "2.1.101",
-      "minNode": "2.1.101",
-      "minNodeReason": "the network upgraded to Ledger 9 (runtime spec 2001100) with node 2.1.101",
-      "runtimeSpec": 2001100,
-      "ledger": "9.1.0.0",
+      "node": "2.1.300",
+      "minNode": "2.1.300",
+      "minNodeReason": "the network's runtime moved to spec 2001300, which node 2.1.300 runs; older Ledger 9 nodes can't follow it",
+      "runtimeSpec": 2001300,
+      "ledger": "9.1.0.2",
       "indexer": "4.4.101",
       "indexerApi": "v4",
       "proofServer": "9.0.2",
       "onChainRuntime": "4.0.2",
       "packages": {
         "@midnight-ntwrk/ledger-v9": "1.0.2",
-        "@midnight-ntwrk/compact-runtime": "0.21.0",
+        "@midnight-ntwrk/compact-runtime": "0.22.0",
         "@midnight-ntwrk/onchain-runtime-v4": "4.0.2",
-        "@midnight-ntwrk/midnight-js-indexer-public-data-provider": "5.0.1"
+        "@midnight-ntwrk/midnight-js-indexer-public-data-provider": "6.0.0"
       }
     }
   }

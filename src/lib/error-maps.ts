@@ -18,6 +18,8 @@ export interface ErrorCodesFile {
   ledger: string;
   /** The node release the map follows. */
   nodeTag?: string | null;
+  /** Other ledgers of the same major whose node releases were checked and return the same codes, such as 9.1.0.0. */
+  alsoCovers?: string[];
   updated?: string;
   source?: string;
   /** Codes the ledger before this one used that this one doesn't, and the codes that replace each. */

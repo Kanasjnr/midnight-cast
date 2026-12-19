@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Support matrix
+- Preprod and mainnet run node 2.1.300 on runtime spec 2001300 (ledger 9.1.0.2), as their nodes report and Midnight's published matrix lists; 0.3.0 reported mainnet's runtime spec as a mismatch. Node 2.1.300 is their minimum. Preview stays on 2.1.101 and 2001100, since its runtime hasn't moved. Every network's project pins move to Compact runtime 0.22.0 and the Midnight.js 6.0.0 indexer data provider
+
+### Decode
+- The Ledger 9 error map follows node 2.1.300, whose code table is the same as node 2.1.101's, and covers ledger 9.1.0.0 too (`alsoCovers`), so neither preprod and mainnet on 9.1.0.2 nor preview on 9.1.0.0 gets a map warning
+- `UnsupportedBlockVersion(2001100)`, the first Ledger 9 runtime, says preprod and mainnet ran it from their fork until moving on, so those blocks are in their history and a tool syncing one needs node 2.1.300; before, `--network mainnet` was told to use node 2.1.101, which can't follow mainnet now
+
+### Examples
+- Midnight's examples are re-pinned to midnight-examples `1cfc18e`, on Compact 0.37.0, Midnight.js 6.0.0 in the `@midnightntwrk` scope, Compact runtime 0.22.0 and wallet SDK 2.0.1, so `versions` and the support matrix ask a project for the same Midnight.js. The examples' pins are read in either npm scope, and Compact runtime is now checked against them
+- The upgrade pointer to midnight-examples#88, the Ledger 9 migration, shows only for a project below Midnight.js 5, the major that pull request moved to; a project on 5 is told it's behind the examples' 6 without being sent to a migration it has already made
+
+### Tests & CI
+- Preprod's and mainnet's fixtures are re-recorded on runtime 2001300
+
 ## 0.3.0 (25 November 2026)
 
 The Ledger 9 release. Every network now runs Ledger 9, preprod since its in-place upgrade on 9 November, and midnight-cast follows it everywhere: preprod's support-matrix row, proof server 9.0.2, a ledger error map per ledger with node 2.1.101's codes, Midnight's examples on Midnight.js 5.0.1, and `preflight` telling a wallet when the upgrade reset its DUST registration. `decode` also links Midnight's service desk runbooks. It breaks the JSON: `schemaVersion` is 2, `tx` drops `fees.estimatedFees`, the `mn` alias is gone, and `rpc` sends only read-only methods unless `--allow-write`. Releases now publish the tarball CI tested, from a job that installs nothing.
