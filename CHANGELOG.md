@@ -24,7 +24,7 @@
 
 ### Tests & CI
 - The live checks, smoke and integration tests and the fixture-shape check can reach preprod and mainnet through CI's own endpoints, from the `LIVE_<NETWORK>_RPC`, `LIVE_<NETWORK>_INDEXER_HTTP` and `LIVE_<NETWORK>_INDEXER_WS` repository secrets, which need no project ID and are redacted from every report and refused in recordings. `.github/actions/endpoints` replaces `.github/actions/blockfrost` to set them up
-- Once Blockfrost has closed a network and CI has no endpoints of its own for it, `live-check` reports it as unchecked with the reason, closes its live-check issue so it doesn't block publishing, and opens none; the live tests and the fixture check skip it. Without this, each scheduled run from 30 December would have reported Blockfrost's shutdown as a preprod outage
+- Once Blockfrost has closed a network and there are no other endpoints for it, in CI's secrets or the config, it no longer gates releases: `live-check` reports it as unchecked with the reason, on every trigger, closes its live-check issue so it doesn't block publishing, and opens none; the endpoints action requires no secret for it, and every live test suite and the fixture check skip it. Without this, each scheduled run from 30 December would have reported Blockfrost's shutdown as a preprod outage
 - Preprod's and mainnet's fixtures are re-recorded on runtime 2001300
 
 ## 0.3.0 (25 November 2026)
