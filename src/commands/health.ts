@@ -184,6 +184,8 @@ export async function healthCommand(
       (first.errorKind ?? "network") as NetworkErrorKind,
       first.service === "rpc" ? "RPC" : "Indexer",
       Number(/\((\d{3})\)/.exec(first.detail ?? "")?.[1]) || undefined,
+      // A service's own hint, such as how to switch from a closed Blockfrost network, beats the generic one.
+      down.find((r) => r.hint)?.hint,
     );
     const report: HealthUnreachable = { network: endpoints.network, healthy: false, services };
     return {

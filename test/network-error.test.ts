@@ -13,6 +13,7 @@ const named = (name: string) => Object.assign(new Error(name), { name });
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -99,6 +100,9 @@ describe("WebSocket failures", () => {
   });
 
   it("classifies a refused handshake by its HTTP status, with Blockfrost's explanation on Blockfrost", () => {
+    // Before Blockfrost closes mainnet; after, any failure there is told as the shutdown (test/blockfrost-shutdown.test.ts).
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-19T12:00:00Z"));
     const rejected = { message: "Unexpected server response: 403" };
     expect(wsFailure(rejected, "wss://midnight-mainnet.blockfrost.io/api/v0/ws")).toMatchObject({
       kind: "http_4xx",

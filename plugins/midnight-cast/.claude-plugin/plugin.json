@@ -22,14 +22,14 @@
     "blockfrost_preprod_project_id": {
       "type": "string",
       "title": "Blockfrost project ID (preprod)",
-      "description": "A Midnight Preprod project ID from blockfrost.io, needed only for preprod. Leave empty for preview.",
+      "description": "An existing Midnight Preprod project ID from Blockfrost, needed only for preprod until Blockfrost closes it on 30 December 2026. Blockfrost takes no new accounts. Leave empty for preview, or with other endpoints in midnight-cast's config.",
       "sensitive": true,
       "default": ""
     },
     "blockfrost_project_id": {
       "type": "string",
       "title": "Blockfrost project ID (mainnet)",
-      "description": "A Midnight Mainnet project ID from blockfrost.io, needed only for mainnet. Leave empty for preview.",
+      "description": "An existing Midnight Mainnet project ID from Blockfrost, needed only for mainnet until Blockfrost closes it on 31 January 2027. Blockfrost takes no new accounts. Leave empty for preview, or with other endpoints in midnight-cast's config.",
       "sensitive": true,
       "default": ""
     }
