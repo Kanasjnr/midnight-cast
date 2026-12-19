@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -17,6 +17,14 @@ import { jsonRpc } from "../src/clients/rpc.js";
 import { gqlPost, wsFailure } from "../src/clients/indexer.js";
 import { NetworkError } from "../src/lib/network-error.js";
 import { withOwnWarnings } from "../src/output.js";
+import { healthCommand } from "../src/commands/health.js";
+import { pingCommand } from "../src/commands/ping.js";
+
+/** Sets the date the code sees, leaving timers real. */
+function setDate(date: Date) {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(date);
+}
 
 const configDir = join(tmpdir(), `midnight-cast-shutdown-${process.pid}`);
 const previousXdg = process.env.XDG_CONFIG_HOME;
@@ -67,7 +75,7 @@ describe("Blockfrost's shutdown", () => {
   });
 
   it("no longer sends people to sign up, and says how to use other endpoints", () => {
-    vi.useFakeTimers({ now: BEFORE, toFake: ["Date"] });
+    setDate(BEFORE);
     const error = missingProjectIdError("preprod");
     expect(error).not.toMatch(/Create a .* project/);
     expect(error).toContain("taken no new accounts since 1 December 2026");
@@ -80,7 +88,7 @@ describe("Blockfrost's shutdown", () => {
   });
 
   it("tells any failure from a closed network's Blockfrost endpoint as the shutdown", async () => {
-    vi.useFakeTimers({ now: PREPROD_CLOSED, toFake: ["Date"] });
+    setDate(PREPROD_CLOSED);
     expect(blockfrostClosedError("RPC", "https://rpc.midnight-mainnet.blockfrost.io")).toBeUndefined();
     expect(blockfrostClosedError("RPC", CUSTOM.rpc)).toBeUndefined();
 
@@ -97,11 +105,31 @@ describe("Blockfrost's shutdown", () => {
     expect(wsFailure({ code: 1006 }, "wss://midnight-preprod.blockfrost.io/api/v0/ws").message).toContain("Blockfrost closed Midnight Preprod");
     expect(wsFailure({ code: 1006 }, CUSTOM.indexerWs).message).not.toContain("Blockfrost");
   });
+
+  it("also when the closed endpoint still answers, with a page that isn't JSON", async () => {
+    setDate(PREPROD_CLOSED);
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => new Response("<html>Blockfrost has shut down</html>", { status: 200 })));
+    const rpc = await jsonRpc("https://rpc.midnight-preprod.blockfrost.io", "chain_getHeader", [], { attempts: 1 }).catch((e: unknown) => e);
+    expect(rpc).toMatchObject({ kind: "invalid_response", message: expect.stringContaining("Blockfrost closed Midnight Preprod") });
+    const indexer = await gqlPost("https://midnight-preprod.blockfrost.io/api/v0", "{ block { height } }").catch((e: unknown) => e);
+    expect(indexer).toMatchObject({ message: expect.stringContaining("Blockfrost closed Midnight Preprod") });
+  });
+
+  it("health and ping keep the advice on how to switch", async () => {
+    setDate(PREPROD_CLOSED);
+    process.env.BLOCKFROST_PREPROD_PROJECT_ID = "nightpreprodTESTONLY";
+    const dns = Object.assign(new TypeError("fetch failed"), { cause: { code: "ENOTFOUND" } });
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(dns));
+    const health = await healthCommand("preprod", { proofServer: "" }, { json: true });
+    expect(health).toMatchObject({ ok: false, hint: expect.stringContaining("--indexer-ws <indexer WebSocket URL>") });
+    const ping = await pingCommand("preprod", { proofServer: "" }, { json: true });
+    expect(ping).toMatchObject({ ok: false, hint: expect.stringContaining("--indexer-ws <indexer WebSocket URL>") });
+  }, 60_000);
 });
 
 describe("other endpoints for preprod and mainnet", () => {
   it("warns while a command uses Blockfrost, and not once the network has other endpoints", async () => {
-    vi.useFakeTimers({ now: BEFORE, toFake: ["Date"] });
+    setDate(BEFORE);
     const onBlockfrost = await withOwnWarnings(async () => resolveNetwork("preprod", {}, { requireProjectId: false }));
     expect(onBlockfrost.warnings).toEqual([expect.stringContaining("preprod uses Blockfrost's endpoints")]);
     const custom = await withOwnWarnings(async () => resolveNetwork("mainnet", CUSTOM));
@@ -114,6 +142,26 @@ describe("other endpoints for preprod and mainnet", () => {
     initConfig({ network: "preprod", ...CUSTOM });
     expect(readFileSync(join(configDir, "midnight-cast", "config.toml"), "utf8")).not.toContain("blockfrost");
     expect(resolveNetwork("preprod")).toMatchObject({ rpc: CUSTOM.rpc, rpcWs: undefined, indexerWs: CUSTOM.indexerWs });
+  });
+
+  it("ignores a Blockfrost RPC WebSocket URL left in an older config", () => {
+    // config init wrote rpc_ws before 0.3.1, and nothing reads it, so moving the other endpoints off Blockfrost is enough.
+    initConfig({ network: "preprod", ...CUSTOM });
+    const path = join(configDir, "midnight-cast", "config.toml");
+    const toml = readFileSync(path, "utf8").replace('rpc = "https://rpc.example.test"', 'rpc = "https://rpc.example.test"\nrpc_ws = "wss://rpc.midnight-preprod.blockfrost.io"');
+    writeFileSync(path, toml);
+    expect(() => resolveNetwork("preprod")).not.toThrow();
+  });
+
+  it("names the endpoint still on Blockfrost when only some were moved", async () => {
+    setDate(BEFORE);
+    const { stdout } = await promisify(execFile)(
+      "node",
+      [join(process.cwd(), "dist", "cli.js"), "config", "init", "--network", "preprod", "--rpc", CUSTOM.rpc, "--indexer-http", CUSTOM.indexerHttp, "--json"],
+      { env: { ...process.env, XDG_CONFIG_HOME: configDir }, timeout: 15_000 },
+    );
+    expect(JSON.parse(stdout).data.next).toMatch(/^preprod is served by Blockfrost \(its indexer WebSocket\)/);
+    expect(() => resolveNetwork("preprod")).toThrow(/^The preprod indexer WebSocket is served by Blockfrost and needs a project token/);
   });
 
   it("config init takes the endpoint flags, which are also the program's options", async () => {
