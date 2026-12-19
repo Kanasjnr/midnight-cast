@@ -99,6 +99,8 @@ describe("error code parity", () => {
     expect(deployedNodeReleases({ networks: { ...nine, preview: network("2.2.0", "9.1.0.0") } } as never, "9.1.0.0").others).toEqual([
       { tag: "node-2.2.0", ledger: "9.1.0.0", networks: ["preview"] },
     ]);
+    // Without a release of its own, it isn't compared with mainnet's, which is another ledger's table.
+    expect(() => deployedNodeReleases({ networks: nine } as never, "8.1.3")).toThrow("No network runs ledger 8.1.3");
   });
 
   it("matches a map to its ledger's major, and finds networks no map covers", () => {

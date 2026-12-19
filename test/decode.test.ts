@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { decodeCommand } from "../src/commands/decode.js";
-import { LEDGER_8_ROW, withSupportMatrix } from "./support-matrix-override.js";
+import { LEDGER_8_ROW, bundledMatrix, withSupportMatrix } from "./support-matrix-override.js";
 
 describe("decodeCommand", () => {
   it("decodes numeric ledger code 170", () => {
@@ -52,9 +52,13 @@ describe("decodeCommand", () => {
       expect(data.mapMismatch).toContain("this map is ledger 9.1.0.2's, and mainnet runs ledger 9.2.0.0");
     }));
 
-  it("shows no mismatch on the Map line for a ledger the map covers, and counts its networks", () => {
+  it("shows no mismatch on the Map line for a ledger the map covers, and counts its networks", async () => {
     expect(decodeCommand(["170"], { network: "preview" }).data as string).toMatch(/Map: {4}ledger 9\.1\.0\.2 \(preview, updated [\d-]+\)\n/);
     expect(decodeCommand(["170"], {}).data as string).toContain("(the ledger Preview, Preprod and Mainnet run;");
+    // An override's own network is left out, as the known messages leave it out.
+    await withSupportMatrix({ devnet: { ...bundledMatrix().networks.mainnet! } }, () => {
+      expect(decodeCommand(["170"], {}).data as string).toContain("(the ledger Preview, Preprod and Mainnet run;");
+    });
   });
 
   it("labels the map a retired code was read with when the network's ledger isn't known", () => {
