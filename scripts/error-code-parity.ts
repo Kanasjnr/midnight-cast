@@ -157,8 +157,16 @@ export function deployedNodeReleases(
     releases.find(onLedger) ??
     // A map for a ledger no network runs any more is checked against the release it was built from.
     (mapNodeTag && mapLedger ? { tag: mapNodeTag, ledger: mapLedger, networks: [] } : undefined) ??
-    releases.find((r) => r.networks.includes(REFERENCE_NETWORK));
-  if (!reference) throw new Error(`The support matrix has no ${REFERENCE_NETWORK} entry`);
+    // Without a ledger the map is an old one, read as mainnet's. With one no network runs and no release of its own,
+    // there's nothing to compare it with: mainnet's table is another ledger's, and would read as a large drift.
+    (mapLedger === undefined ? releases.find((r) => r.networks.includes(REFERENCE_NETWORK)) : undefined);
+  if (!reference) {
+    throw new Error(
+      mapLedger === undefined
+        ? `The support matrix has no ${REFERENCE_NETWORK} entry`
+        : `No network runs ledger ${mapLedger}, and the map names no node release (nodeTag) to check it against`,
+    );
+  }
   // Other releases on the same ledger are compared with it; one on another ledger has its own map.
   return { reference, others: releases.filter((r) => r !== reference && (mapLedger === undefined || onLedger(r))) };
 }
