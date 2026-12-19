@@ -8,7 +8,9 @@ description: >
   midnight-cast goes through Blockfrost, the way users configure it, and
   reports configured=false when the token is empty (the network is skipped,
   not passed), or fails if `required` is true. Once Blockfrost has closed the
-  network, the checks themselves report it as unchecked.
+  network, it requires neither, and reports configured=true so the checks run
+  and report the network as unchecked, which doesn't block a release. Needs
+  the repository's dependencies installed.
 
 inputs:
   network:
@@ -40,7 +42,7 @@ inputs:
 
 outputs:
   configured:
-    description: "'true' when the network's own endpoints or its project ID were set up"
+    description: "'true' when the network's own endpoints or its project ID were set up, or Blockfrost has closed it (the checks report it as unchecked)"
     value: ${{ steps.write.outputs.configured }}
 
 runs:
@@ -84,6 +86,14 @@ runs:
           exit 0
         fi
         variable="BLOCKFROST_${upper}_PROJECT_ID"
+        # Once Blockfrost has closed the network there's nothing to require: the checks report it as unchecked.
+        closed="$(npx tsx scripts/live-endpoints.ts "$NETWORK" 2>/dev/null || true)"
+        if [ -n "$closed" ]; then
+          echo "::notice title=$NETWORK not checked::$closed"
+          echo "### ⏭️ $NETWORK: not checked. $closed" >> "$GITHUB_STEP_SUMMARY"
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
         if [ -z "$PROJECT_ID" ]; then
           if [ "$REQUIRED" = "true" ]; then
             echo "::error title=$NETWORK not checked::Neither LIVE_${upper}_* endpoint secrets nor $variable is set, so $NETWORK can't be checked. It is required here."

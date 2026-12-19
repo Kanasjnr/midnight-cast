@@ -4,6 +4,8 @@
 // because a provider's URL can hold its API key, and everything that reports on a live run redacts them.
 
 import { blockfrostClosed, blockfrostClosingNote, servedNetwork, usesBlockfrost } from "../src/lib/blockfrost.js";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { resolveNetwork } from "../src/config.js";
 import { BUILTIN_NETWORKS } from "../src/networks.js";
 
@@ -44,4 +46,16 @@ export function uncheckableReason(network: string, env: NodeJS.ProcessEnv = proc
   if (!blockfrostClosed(served, now)) return undefined;
   const secrets = (Object.keys(PARTS) as Array<keyof typeof PARTS>).map((part) => liveEndpointEnv(network, part)).join(", ");
   return `${blockfrostClosingNote(served, now)} There are no other ${network} endpoints: set the ${secrets} repository secrets, or locally write others with midnight-cast config init, to check it again.`;
+}
+
+// For .github/actions/endpoints: prints why a network can't be checked, or nothing when it can.
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const network = process.argv[2];
+  if (!network) {
+    console.error("usage: tsx scripts/live-endpoints.ts <network>");
+    process.exitCode = 2;
+  } else {
+    const reason = uncheckableReason(network);
+    if (reason) console.log(reason);
+  }
 }
