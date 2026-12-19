@@ -73,24 +73,31 @@ jobs:
         if: steps.select.outputs.run == 'true'
         run: npm run build
 
-      # Preprod and mainnet go through Blockfrost, with a project ID each; preview is Midnight's and needs none.
+      # Preprod and mainnet go through CI's own endpoints when the LIVE_<NETWORK>_* secrets are set, otherwise through
+      # Blockfrost with a project ID each, until Blockfrost closes them; preview is Midnight's and needs neither.
       # One step per network: an empty secret must stay empty, not fall back to the other network's.
-      - name: Configure preprod (Blockfrost)
+      - name: Configure preprod
         id: preprod
         if: steps.select.outputs.run == 'true' && matrix.network == 'preprod'
-        uses: ./.github/actions/blockfrost
+        uses: ./.github/actions/endpoints
         with:
           network: preprod
           project-id: ${{ secrets.BLOCKFROST_PREPROD_PROJECT_ID }}
+          rpc: ${{ secrets.LIVE_PREPROD_RPC }}
+          indexer-http: ${{ secrets.LIVE_PREPROD_INDEXER_HTTP }}
+          indexer-ws: ${{ secrets.LIVE_PREPROD_INDEXER_WS }}
           required: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
-      - name: Configure mainnet (Blockfrost)
+      - name: Configure mainnet
         id: mainnet
         if: steps.select.outputs.run == 'true' && matrix.network == 'mainnet'
-        uses: ./.github/actions/blockfrost
+        uses: ./.github/actions/endpoints
         with:
           network: mainnet
           project-id: ${{ secrets.BLOCKFROST_MAINNET_PROJECT_ID }}
+          rpc: ${{ secrets.LIVE_MAINNET_RPC }}
+          indexer-http: ${{ secrets.LIVE_MAINNET_INDEXER_HTTP }}
+          indexer-ws: ${{ secrets.LIVE_MAINNET_INDEXER_WS }}
           required: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
       - name: Check ${{ matrix.network }}
@@ -124,9 +131,16 @@ jobs:
           CODE: ${{ steps.check.outputs.code }}
           EVENT: ${{ github.event_name }}
           BLOCKERS: ${{ steps.check.outputs.blockers }}
+          STATUS: ${{ steps.check.outputs.status }}
         run: |
           case "$CODE" in
-            0) echo "${{ matrix.network }}: clean" ;;
+            0)
+              # A network CI can no longer reach, such as one Blockfrost has closed: a notice, not a failure.
+              if [ "$STATUS" = "unchecked" ]; then
+                echo "::notice title=${{ matrix.network }} not checked::See the job summary for why, and the secrets that would check it again."
+              else
+                echo "${{ matrix.network }}: clean"
+              fi ;;
             10)
               # On a release PR, live-check's blockers decide: disagreement with
               # the live network, or upstream ahead for components the endpoints
@@ -159,18 +173,24 @@ jobs:
 
       - run: npm run build
 
-      - name: Configure preprod (Blockfrost)
-        uses: ./.github/actions/blockfrost
+      - name: Configure preprod
+        uses: ./.github/actions/endpoints
         with:
           network: preprod
           project-id: ${{ secrets.BLOCKFROST_PREPROD_PROJECT_ID }}
+          rpc: ${{ secrets.LIVE_PREPROD_RPC }}
+          indexer-http: ${{ secrets.LIVE_PREPROD_INDEXER_HTTP }}
+          indexer-ws: ${{ secrets.LIVE_PREPROD_INDEXER_WS }}
           required: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
-      - name: Configure mainnet (Blockfrost)
-        uses: ./.github/actions/blockfrost
+      - name: Configure mainnet
+        uses: ./.github/actions/endpoints
         with:
           network: mainnet
           project-id: ${{ secrets.BLOCKFROST_MAINNET_PROJECT_ID }}
+          rpc: ${{ secrets.LIVE_MAINNET_RPC }}
+          indexer-http: ${{ secrets.LIVE_MAINNET_INDEXER_HTTP }}
+          indexer-ws: ${{ secrets.LIVE_MAINNET_INDEXER_WS }}
           required: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
       - name: Run live smoke tests
@@ -302,18 +322,24 @@ jobs:
 
       - run: npm ci
 
-      - name: Configure preprod (Blockfrost)
-        uses: ./.github/actions/blockfrost
+      - name: Configure preprod
+        uses: ./.github/actions/endpoints
         with:
           network: preprod
           project-id: ${{ secrets.BLOCKFROST_PREPROD_PROJECT_ID }}
+          rpc: ${{ secrets.LIVE_PREPROD_RPC }}
+          indexer-http: ${{ secrets.LIVE_PREPROD_INDEXER_HTTP }}
+          indexer-ws: ${{ secrets.LIVE_PREPROD_INDEXER_WS }}
           required: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
-      - name: Configure mainnet (Blockfrost)
-        uses: ./.github/actions/blockfrost
+      - name: Configure mainnet
+        uses: ./.github/actions/endpoints
         with:
           network: mainnet
           project-id: ${{ secrets.BLOCKFROST_MAINNET_PROJECT_ID }}
+          rpc: ${{ secrets.LIVE_MAINNET_RPC }}
+          indexer-http: ${{ secrets.LIVE_MAINNET_INDEXER_HTTP }}
+          indexer-ws: ${{ secrets.LIVE_MAINNET_INDEXER_WS }}
           required: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
       - name: Compare live responses and the indexer schema with the recorded fixtures
