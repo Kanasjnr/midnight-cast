@@ -1,6 +1,6 @@
 {
   "repo": "midnightntwrk/servicedesk",
-  "commit": "d5cd61c7e5aed72609e98ee243b253ddc749591b",
+  "commit": "2fa9c25bcadacf40f58113700fdf90a38104a5b5",
   "runbooks": {
     "cnight-dust-duplicate-registration-runbook": {
       "title": "cNIGHT→DUST duplicate registrations",
@@ -15,7 +15,7 @@
       "url": "https://github.com/midnightntwrk/servicedesk/blob/main/runbooks/indexer-blockfrost-migration-runbook/indexer-blockfrost-migration-runbook.md"
     },
     "contract-batched-deploy-runbook": {
-      "title": "Batched deploy for oversized contracts",
+      "title": "Contract too large to deploy in one block",
       "url": "https://github.com/midnightntwrk/servicedesk/blob/main/runbooks/contract-batched-deploy-runbook/contract-batched-deploy-runbook.md"
     },
     "toolchain-version-mismatch-runbook": {
@@ -35,11 +35,11 @@
       "url": "https://github.com/midnightntwrk/servicedesk/blob/main/runbooks/contract-native-night-mainnet-runbook/contract-native-night-mainnet-runbook.md"
     },
     "compact-ai-generated-compile-errors-runbook": {
-      "title": "Compact compile errors in AI-written code",
+      "title": "Compact contract won't compile (AI-written or copied code)",
       "url": "https://github.com/midnightntwrk/servicedesk/blob/main/runbooks/compact-ai-generated-compile-errors-runbook/compact-ai-generated-compile-errors-runbook.md"
     },
     "sdk-ai-generated-code-errors-runbook": {
-      "title": "AI-written SDK code that won't install, compile or load",
+      "title": "AI-written SDK code won't install, compile or load",
       "url": "https://github.com/midnightntwrk/servicedesk/blob/main/runbooks/sdk-ai-generated-code-errors-runbook/sdk-ai-generated-code-errors-runbook.md"
     },
     "wallet-preprod-sync-runbook": {
@@ -69,6 +69,10 @@
     "toolchain-project-setup-runbook": {
       "title": "npm, yarn or Node fail while setting up a Midnight project",
       "url": "https://github.com/midnightntwrk/servicedesk/blob/main/runbooks/toolchain-project-setup-runbook/toolchain-project-setup-runbook.md"
+    },
+    "wallet-browser-wasm-prover-runbook": {
+      "title": "Proving in the browser with WasmProver fails or never finishes",
+      "url": "https://github.com/midnightntwrk/servicedesk/blob/main/runbooks/wallet-browser-wasm-prover-runbook/wallet-browser-wasm-prover-runbook.md"
     }
   },
   "lookups": [
@@ -177,6 +181,36 @@
         ]
       ],
       "when": "Transaction would exhaust the block limits (RPC 1010)",
+      "runbooks": [
+        "contract-batched-deploy-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "Not registered on the deployed state"
+        ]
+      ],
+      "runbooks": [
+        "contract-batched-deploy-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "is undefined for contract"
+        ]
+      ],
+      "runbooks": [
+        "contract-batched-deploy-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "expected header tag 'midnight:verifier-key[v6]:', got 'midnight:verifier-key[v7]:'"
+        ]
+      ],
       "runbooks": [
         "contract-batched-deploy-runbook"
       ]
@@ -320,28 +354,6 @@
     {
       "match": [
         [
-          "Wallet.InsufficientFunds: Insufficient funds"
-        ]
-      ],
-      "when": "Wallet.InsufficientFunds: Insufficient funds on Mainnet, with DUST in the wallet (\"tokenType\":\"0000…0000\", 64 zeros, in err.cause)",
-      "runbooks": [
-        "contract-native-night-mainnet-runbook"
-      ]
-    },
-    {
-      "match": [
-        [
-          "Custom error: 194"
-        ]
-      ],
-      "when": "Custom error: 194 (Invalid.BalanceCheckOutOfBounds) from a circuit that sends NIGHT (sendUnshielded(nativeToken(), …)) on Mainnet",
-      "runbooks": [
-        "contract-native-night-mainnet-runbook"
-      ]
-    },
-    {
-      "match": [
-        [
           "Insufficient Funds: could not balance dust"
         ]
       ],
@@ -397,7 +409,7 @@
           "EraMismatchError"
         ]
       ],
-      "when": "EraMismatchError (ledger8-deploy-on-ledger9-network, ledger9-artifact-on-ledger8-network, unknown-artifact-runtime-version, ledger8-artifacts-in-ledger9-container)",
+      "when": "EraMismatchError (ledger8-deploy-on-ledger9-network, ledger8-maintenance-on-ledger9-network, ledger9-artifact-on-ledger8-network, unknown-artifact-runtime-version, ledger8-artifacts-in-ledger9-container)",
       "runbooks": [
         "toolchain-version-mismatch-runbook"
       ]
@@ -415,49 +427,29 @@
     {
       "match": [
         [
-          "No matching version found for @midnight-ntwrk/"
+          "Usage: compactc.bin <flag> ..."
         ]
       ],
-      "when": "No matching version found for @midnight-ntwrk/ (from npm install)",
+      "when": "Usage: compactc.bin <flag> ... (only the usage line, from a removed flag such as --feature-zkir-v3)",
       "runbooks": [
-        "sdk-ai-generated-code-errors-runbook"
+        "toolchain-version-mismatch-runbook"
       ]
     },
     {
       "match": [
         [
-          "has no exported member"
+          "Deployed verifier key differs from the local one"
         ]
       ],
-      "when": "has no exported member on a @midnight-ntwrk/ import (from tsc)",
+      "when": "Deployed verifier key differs from the local one (findDeployedContract after a recompile)",
       "runbooks": [
-        "sdk-ai-generated-code-errors-runbook"
+        "toolchain-version-mismatch-runbook"
       ]
     },
     {
       "match": [
         [
-          "Cannot find module '@midnight-ntwrk/wallet'"
-        ],
-        [
-          "Cannot find module '@midnight-ntwrk/ledger-v7'"
-        ],
-        [
-          "Cannot find module '@midnight-ntwrk/ledger'"
-        ],
-        [
-          "Cannot find module '@midnight-ntwrk/zswap'"
-        ]
-      ],
-      "when": "Cannot find module '@midnight-ntwrk/wallet' (or ledger-v7, ledger, zswap)",
-      "runbooks": [
-        "sdk-ai-generated-code-errors-runbook"
-      ]
-    },
-    {
-      "match": [
-        [
-          "checkRuntimeVersion is not a function"
+          "No matching version found for @midnight-ntwrk/midnight-js-"
         ]
       ],
       "runbooks": [
@@ -467,7 +459,7 @@
     {
       "match": [
         [
-          "unknown network ID"
+          "Cannot find module '@midnight-ntwrk/midnight-js-"
         ]
       ],
       "runbooks": [
@@ -477,7 +469,7 @@
     {
       "match": [
         [
-          "addIntent is not a function"
+          "midnight-js-network-id"
         ]
       ],
       "runbooks": [
@@ -487,7 +479,7 @@
     {
       "match": [
         [
-          "pendingOutputs.values.map is not a function"
+          "has no exported member 'setNetworkId'"
         ]
       ],
       "runbooks": [
@@ -497,7 +489,7 @@
     {
       "match": [
         [
-          "setContractAddress is not a function"
+          "Package subpath './ledger' is not defined"
         ]
       ],
       "runbooks": [
@@ -507,7 +499,87 @@
     {
       "match": [
         [
-          "Property 'midnight' does not exist on type 'Window"
+          "Property 'config' is missing in type"
+        ]
+      ],
+      "runbooks": [
+        "sdk-ai-generated-code-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "Property 'supportedEras' is missing"
+        ]
+      ],
+      "runbooks": [
+        "sdk-ai-generated-code-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "Property 'data' does not exist on type 'ContractStateAndParametersRead'"
+        ]
+      ],
+      "runbooks": [
+        "sdk-ai-generated-code-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "not assignable to parameter of type 'UnshieldedSecretKey'"
+        ]
+      ],
+      "runbooks": [
+        "sdk-ai-generated-code-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "has no exported member 'UnboundTransaction'"
+        ]
+      ],
+      "runbooks": [
+        "sdk-ai-generated-code-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "has no exported member named"
+        ]
+      ],
+      "runbooks": [
+        "sdk-ai-generated-code-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "No matching version found for"
+        ]
+      ],
+      "runbooks": [
+        "sdk-ai-generated-code-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "registry.npmjs.org"
+        ]
+      ],
+      "runbooks": [
+        "sdk-ai-generated-code-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "npm.pkg.github.com"
         ]
       ],
       "runbooks": [
@@ -572,7 +644,7 @@
           "mismatch"
         ]
       ],
-      "when": "language version … mismatch (0.23.0, 0.26.0 or 0.27.0, from compact compile)",
+      "when": "language version … mismatch (0.23.0, 0.26.0, 0.27.0, 0.28.0 or 0.29.0, from compact compile)",
       "runbooks": [
         "compact-ai-generated-compile-errors-runbook"
       ]
@@ -624,26 +696,59 @@
     {
       "match": [
         [
+          "a contract type cannot declare circuit",
+          "pure"
+        ]
+      ],
+      "runbooks": [
+        "compact-ai-generated-compile-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "contract implements failure"
+        ]
+      ],
+      "runbooks": [
+        "compact-ai-generated-compile-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "cannot cast from type contract"
+        ],
+        [
+          "expected structure type, received contract"
+        ]
+      ],
+      "runbooks": [
+        "compact-ai-generated-compile-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "constructor cannot call"
+        ],
+        [
+          "constructor cannot emit"
+        ]
+      ],
+      "runbooks": [
+        "compact-ai-generated-compile-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
           "zkir returned a non-zero exit status"
         ]
       ],
       "runbooks": [
         "compact-zkir-keygen-failures-runbook"
       ]
-    },
-    {
-      "match": [
-        [
-          "Failed to fetch data from",
-          "bls_midnight_2p"
-        ]
-      ],
-      "when": "Failed to fetch data from … bls_midnight_2p (from compact compile)",
-      "runbooks": [
-        "compact-zkir-keygen-failures-runbook",
-        "proof-server-proving-failures-runbook"
-      ],
-      "advice": "zkir key generation (from a proof server: Proof server)"
     },
     {
       "match": [
@@ -668,16 +773,6 @@
     {
       "match": [
         [
-          "exec: zkir-v3: not found"
-        ]
-      ],
-      "runbooks": [
-        "compact-zkir-keygen-failures-runbook"
-      ]
-    },
-    {
-      "match": [
-        [
           "ZKIR not found; skipping final circuit compilation"
         ]
       ],
@@ -688,21 +783,66 @@
     {
       "match": [
         [
-          "ZkStdLibArch must enable jubjub"
-        ],
-        [
-          "Unsupported test_eq: JubjubScalar"
-        ],
-        [
           "to an AssignedBounded less than 2^"
-        ],
-        [
-          "cannot convert JubjubPoint to \"Native\""
         ]
       ],
       "runbooks": [
         "compact-zkir-keygen-failures-runbook"
       ]
+    },
+    {
+      "match": [
+        [
+          "ZkStdLibArch must enable jubjub"
+        ]
+      ],
+      "runbooks": [
+        "compact-zkir-keygen-failures-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "exec: zkir-v3: not found"
+        ]
+      ],
+      "runbooks": [
+        "compact-zkir-keygen-failures-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "Unsupported test_eq: JubjubScalar"
+        ]
+      ],
+      "runbooks": [
+        "compact-zkir-keygen-failures-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "cannot convert JubjubPoint to"
+        ]
+      ],
+      "runbooks": [
+        "compact-zkir-keygen-failures-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "Failed to fetch data from",
+          "bls_midnight_2p"
+        ]
+      ],
+      "when": "Failed to fetch data from … bls_midnight_2p (from compact compile)",
+      "runbooks": [
+        "compact-zkir-keygen-failures-runbook",
+        "proof-server-proving-failures-runbook"
+      ],
+      "advice": "Compact compile fails at the proving keys (from a proof server: Proof server)"
     },
     {
       "match": [
@@ -1106,6 +1246,295 @@
       ],
       "runbooks": [
         "toolchain-project-setup-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "Failed Proof Server response"
+        ]
+      ],
+      "runbooks": [
+        "proof-server-proving-failures-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "Proof Server request failed"
+        ]
+      ],
+      "runbooks": [
+        "proof-server-proving-failures-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "proveTx rejected the transaction"
+        ]
+      ],
+      "runbooks": [
+        "proof-server-proving-failures-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "Wallet.Proving: Failed to prove transaction"
+        ]
+      ],
+      "runbooks": [
+        "proof-server-proving-failures-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "Failed to connect to Proof Server"
+        ]
+      ],
+      "runbooks": [
+        "proof-server-proving-failures-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "the Proof Server did not answer within"
+        ]
+      ],
+      "runbooks": [
+        "proof-server-proving-failures-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "Failed to prove: Job Queue full"
+        ]
+      ],
+      "runbooks": [
+        "proof-server-proving-failures-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "Failed to prove: internal error"
+        ]
+      ],
+      "runbooks": [
+        "proof-server-proving-failures-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "connect ECONNREFUSED"
+        ]
+      ],
+      "runbooks": [
+        "proof-server-proving-failures-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "couldn't find built-in key"
+        ]
+      ],
+      "runbooks": [
+        "proof-server-proving-failures-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "Unsupported ZKIR version"
+        ]
+      ],
+      "runbooks": [
+        "proof-server-proving-failures-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "Unsupported ZKIR tag"
+        ]
+      ],
+      "runbooks": [
+        "proof-server-proving-failures-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "Giving up."
+        ]
+      ],
+      "runbooks": [
+        "proof-server-proving-failures-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "bash: --: invalid option"
+        ]
+      ],
+      "runbooks": [
+        "proof-server-proving-failures-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "bash: -c: option requires an argument"
+        ]
+      ],
+      "runbooks": [
+        "proof-server-proving-failures-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "Invalid protocol scheme"
+        ]
+      ],
+      "runbooks": [
+        "proof-server-proving-failures-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "UND_ERR_INVALID_ARG: invalid content-length header"
+        ]
+      ],
+      "runbooks": [
+        "proof-server-proving-failures-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "balanceTx rejected the transaction"
+        ]
+      ],
+      "when": "balanceTx rejected the transaction (midnight-js 5): read its cause. Wallet.InsufficientFunds: Insufficient funds there, on Mainnet, from a circuit that takes NIGHT",
+      "runbooks": [
+        "contract-native-night-mainnet-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "submitTx rejected the transaction"
+        ]
+      ],
+      "when": "submitTx rejected the transaction (midnight-js 5): read its causes for Custom error: N. 194 from a circuit that sends NIGHT on Mainnet; any other code, Node rejection codes",
+      "runbooks": [
+        "contract-native-night-mainnet-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "Wallet.InsufficientFunds: Insufficient funds"
+        ]
+      ],
+      "when": "Wallet.InsufficientFunds: Insufficient funds on Mainnet, from a circuit that takes NIGHT (receiveUnshielded(nativeToken(), …))",
+      "runbooks": [
+        "contract-native-night-mainnet-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "Custom error: 194"
+        ]
+      ],
+      "when": "Custom error: 194 (BalanceCheckOutOfBounds) on Mainnet, from a circuit that sends NIGHT (sendUnshielded(nativeToken(), …)); from any other circuit, Node rejection codes",
+      "runbooks": [
+        "contract-native-night-mainnet-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "ClientError: Failed to prove transaction"
+        ]
+      ],
+      "when": "ClientError: Failed to prove transaction from WasmProver in a browser page (not Wallet.Proving)",
+      "runbooks": [
+        "wallet-browser-wasm-prover-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource"
+        ]
+      ],
+      "when": "has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource for srs.midnight.network",
+      "runbooks": [
+        "wallet-browser-wasm-prover-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "KeyMaterialTransferError: Could not fetch https://srs.midnight.network/"
+        ]
+      ],
+      "runbooks": [
+        "wallet-browser-wasm-prover-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "but the ledger release declares"
+        ]
+      ],
+      "when": "but the ledger release declares (KeyMaterialIntegrityError)",
+      "runbooks": [
+        "wallet-browser-wasm-prover-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "Cannot read properties of undefined (reading 'digest')"
+        ]
+      ],
+      "when": "Cannot read properties of undefined (reading 'digest') while proving in a browser",
+      "runbooks": [
+        "wallet-browser-wasm-prover-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "prove action timed out"
+        ]
+      ],
+      "runbooks": [
+        "wallet-browser-wasm-prover-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "PROOF_GENERATION_ERROR"
+        ]
+      ],
+      "when": "PROOF_GENERATION_ERROR from an app's own wrapper around browser proving",
+      "runbooks": [
+        "wallet-browser-wasm-prover-runbook"
       ]
     }
   ]

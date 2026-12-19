@@ -21,7 +21,8 @@ describe("the service desk's runbooks in decode", () => {
   it("finds every row's runbooks from each of its error strings", () => {
     for (const row of index.lookups) {
       for (const parts of row.match) {
-        const found = matchRunbooks(sample(parts)).flatMap((m) => m.runbooks.map((r) => r.url));
+        // A generic string links only with what it's about beside it, as in the test below.
+        const found = matchRunbooks(`${sample(parts)} (proof server :6300, @midnight-ntwrk/x, verifier)`).flatMap((m) => m.runbooks.map((r) => r.url));
         for (const key of row.runbooks) expect(found, parts.join(" … ")).toContain(index.runbooks[key]!.url);
       }
     }
@@ -63,7 +64,23 @@ describe("the service desk's runbooks in decode", () => {
     expect((proving.data as { warnings: string[] }).warnings).toEqual([expect.stringContaining("proof-server")]);
     const word = decodeCommand([], { json: true, raw: "EBADENGINE" }).data as object;
     expect(word).not.toHaveProperty("warnings");
-    expect(titles("Cannot find module '@midnight-ntwrk/ledger-v7'")).toEqual([index.runbooks["sdk-ai-generated-code-errors-runbook"]!.title]);
+    expect(titles("Cannot find module '@midnight-ntwrk/midnight-js-contracts'")).toEqual([index.runbooks["sdk-ai-generated-code-errors-runbook"]!.title]);
+  });
+
+  it("links a row listed by a generic string only when the error shows what it's about", () => {
+    const first = (raw: string) => matchRunbooks(raw)[0]?.runbooks[0]?.title;
+    const proofServer = index.runbooks["proof-server-proving-failures-runbook"]!.title;
+    const aiSdk = index.runbooks["sdk-ai-generated-code-errors-runbook"]!.title;
+    const setup = index.runbooks["toolchain-project-setup-runbook"]!.title;
+    // A refused connection to the indexer or node isn't the proof server's.
+    expect(first("Error: connect ECONNREFUSED 127.0.0.1:8088")).toBeUndefined();
+    expect(first("Error: connect ECONNREFUSED 127.0.0.1:6300")).toBe(proofServer);
+    expect(first("Wallet sync failed after 5 retries. Giving up.")).toBeUndefined();
+    // Any npm failure names the registry; only one about Midnight's packages is about AI-written Midnight code.
+    expect(first("npm error notarget No matching version found for typescript@^9.0.0")).toBeUndefined();
+    expect(first("npm error notarget No matching version found for @midnight-ntwrk/midnight-js-contracts@7.0.0")).toBe(aiSdk);
+    expect(first("npm warn EBADENGINE Unsupported engine registry.npmjs.org")).toBe(setup);
+    expect(first("TypeError: x is undefined for contract state")).toBeUndefined();
   });
 
   it("doesn't put a row's conditional runbook first once its first runbook is listed", () => {
