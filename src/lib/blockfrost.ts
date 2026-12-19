@@ -24,6 +24,58 @@ export const BLOCKFROST_DOCS =
 
 const PARAM = "project_id";
 
+/** Blockfrost's shutdown, as announced at BLOCKFROST_SHUTDOWN_URL: no new accounts, then each network closes. */
+export const BLOCKFROST_SHUTDOWN_URL = "https://blog.blockfrost.io/blockfrost-is-shutting-down/";
+export const BLOCKFROST_NO_NEW_ACCOUNTS = "2026-12-01";
+export const BLOCKFROST_CLOSES: Record<string, string> = { preview: "2026-12-15", preprod: "2026-12-30", mainnet: "2027-01-31" };
+const SELF_HOST_DOCS = "https://docs.midnight.network/nodes/rpc-node and https://docs.midnight.network/nodes/run-an-indexer";
+
+/** A date as people write it, such as "30 December 2026". */
+export const longDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/** Whether Blockfrost has closed this network, counting its whole closing day as closed. */
+export function blockfrostClosed(network: string | undefined, now = Date.now()): boolean {
+  const date = network ? BLOCKFROST_CLOSES[network] : undefined;
+  return date !== undefined && now >= Date.parse(`${date}T00:00:00Z`);
+}
+
+/** One sentence on where Blockfrost's shutdown stands for a network. */
+export function blockfrostClosingNote(network: string, now = Date.now()): string {
+  const date = BLOCKFROST_CLOSES[network];
+  if (date && blockfrostClosed(network, now)) {
+    return `Blockfrost closed ${blockfrostProject(network)} on ${longDate(date)} as part of its shutdown (${BLOCKFROST_SHUTDOWN_URL}).`;
+  }
+  const accounts = `Blockfrost is shutting down and has taken no new accounts since ${longDate(BLOCKFROST_NO_NEW_ACCOUNTS)}`;
+  return date ? `${accounts}; it closes ${blockfrostProject(network)} on ${longDate(date)} (${BLOCKFROST_SHUTDOWN_URL}).` : `${accounts} (${BLOCKFROST_SHUTDOWN_URL}).`;
+}
+
+/** Blockfrost's shutdown for every Midnight network, for messages that don't know which one is meant. */
+export function blockfrostShutdownSummary(now = Date.now()): string {
+  const parts = Object.entries(BLOCKFROST_CLOSES).map(
+    ([network, date]) => `${blockfrostProject(network)} ${blockfrostClosed(network, now) ? "closed" : "closes"} on ${longDate(date)}`,
+  );
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts.join("");
+  return `Blockfrost is shutting down: it has taken no new accounts since ${longDate(BLOCKFROST_NO_NEW_ACCOUNTS)}, and ${list} (${BLOCKFROST_SHUTDOWN_URL}).`;
+}
+
+/** How to reach a network without Blockfrost: another provider's endpoints or a node and indexer of one's own. */
+export function otherEndpointsAdvice(network: string): string {
+  const init = `midnight-cast config init --network ${network} --rpc <node RPC URL> --indexer-http <indexer GraphQL URL> --indexer-ws <indexer WebSocket URL>`;
+  const run = inMcpCall() ? `run ${init} in a terminal, then restart this server` : `run ${init}`;
+  return (
+    `To keep using ${network}, point midnight-cast at another provider's endpoints or at a node and indexer of your own ` +
+    `(${SELF_HOST_DOCS}): ${run}. Those need no Blockfrost project ID.`
+  );
+}
+
+/** The error for a Blockfrost endpoint of a network Blockfrost has closed, whatever the failure looked like. */
+export function blockfrostClosedError(service: "RPC" | "Indexer", url: string | undefined): { message: string; hint: string } | undefined {
+  const network = isBlockfrostUrl(url) ? blockfrostNetwork(url) : undefined;
+  if (!network || !blockfrostClosed(network)) return undefined;
+  return { message: `${service} unreachable: ${blockfrostClosingNote(network)}`, hint: otherEndpointsAdvice(network) };
+}
+
 /** Midnight's hosted endpoints that Blockfrost replaced, with the network and the day they were retired. */
 export const RETIRED: Record<string, { network: string; date: string }> = {
   "rpc.mainnet.midnight.network": { network: "mainnet", date: "2026-09-30" },
@@ -113,11 +165,12 @@ export function blockfrostHttpError(service: "RPC" | "Indexer", status: number, 
     return (
       `${service} rejected by Blockfrost (403): the project token is missing, invalid, ` +
       `or for a different network; each network needs its own. ${needs}` +
-      `${whereFrom(network ?? "<network>")}. See ${BLOCKFROST_DOCS}`
+      `${whereFrom(network ?? "<network>")}. ${blockfrostClosingNote(network ?? "")} ` +
+      (network ? otherEndpointsAdvice(network) : `See ${BLOCKFROST_DOCS}`)
     );
   }
   if (status === 402 || status === 429) {
-    return `${service} rate-limited by Blockfrost (${status}): your project's plan limit was reached. See https://blockfrost.io`;
+    return `${service} rate-limited by Blockfrost (${status}): your project's plan limit was reached. ${blockfrostClosingNote(blockfrostNetwork(url) ?? "")}`;
   }
   return undefined;
 }
@@ -131,21 +184,37 @@ export function missingProjectIdError(network: string, skipped?: { env: string; 
   const wrong = skipped
     ? `${skipped.env} holds a ${blockfrostProject(skipped.network)} project ID, and ${network} rejects IDs from other networks. `
     : "";
+  const shutdown = `${blockfrostClosingNote(served)} ${otherEndpointsAdvice(network)}`;
+  if (blockfrostClosed(served)) {
+    return `The ${network} RPC and indexer in the config are Blockfrost's. ${shutdown}`;
+  }
   if (inMcpCall()) {
     const fix = fromPlugin(served)
-      ? `enter its project ID in ${PLUGIN_OPTION}, or export ${networkProjectIdEnv(served)} before starting Claude Code`
-      : `add ${networkProjectIdEnv(served)} with its project ID to this server's env in the MCP client's configuration and restart the server`;
+      ? `enter it in ${PLUGIN_OPTION}, or export ${networkProjectIdEnv(served)} before starting Claude Code`
+      : `add ${networkProjectIdEnv(served)} with it to this server's env in the MCP client's configuration and restart the server`;
     return (
       `The ${network} RPC and indexer are served by Blockfrost and need a project ID, and this MCP server has none for ${network}. ${wrong}` +
-      `Create a ${blockfrostProject(served)} project at https://blockfrost.io, then ${fix}. See ${BLOCKFROST_DOCS}`
+      `${shutdown} If you already have a ${blockfrostProject(served)} project ID, it works until then: ${fix}.`
     );
   }
   return (
     `The ${network} RPC and indexer are served by Blockfrost and need a project token. ${wrong}` +
-    `Create a ${blockfrostProject(served)} project at https://blockfrost.io, then set ${networkProjectIdEnv(served)}=<project id>, ` +
-    `pass --project-id, or set blockfrost_project_id under [networks.${network}] in the config. ` +
-    `See ${BLOCKFROST_DOCS}`
+    `${shutdown} If you already have a ${blockfrostProject(served)} project ID, it works until then: set ${networkProjectIdEnv(served)}=<project id>, ` +
+    `pass --project-id, or set blockfrost_project_id under [networks.${network}] in the config.`
   );
+}
+
+/** The network Blockfrost serves at these endpoints, from its hosts, or the config's name for it. */
+export function servedNetwork(endpoints: { rpc?: string; indexerHttp?: string }, network: string): string {
+  return blockfrostNetwork(endpoints.rpc) ?? blockfrostNetwork(endpoints.indexerHttp) ?? network;
+}
+
+/** A command's warning while a network still runs on Blockfrost, before it closes; after, its errors say so. */
+export function blockfrostShutdownWarning(network: string, served = network): string | undefined {
+  if (blockfrostClosed(served)) return undefined;
+  const show = `midnight-cast config show --network ${network}`;
+  const how = inMcpCall() ? `Run ${show} in a terminal` : `Run ${show}`;
+  return `Warning: ${network} uses Blockfrost's endpoints. ${blockfrostClosingNote(served)} ${how} for how to switch.`;
 }
 
 export function retiredEndpointWarning(network: string, urls: string[]): string {
@@ -154,7 +223,6 @@ export function retiredEndpointWarning(network: string, urls: string[]): string 
   const list = hosts.join(" and ");
   return (
     `Warning: ${list} ${hosts.length > 1 ? "were" : "was"} retired on ${dates.join(" and ")} and no longer answers, or can stop at any time. ` +
-    `The ${network} RPC and indexer are now served by Blockfrost: run "midnight-cast config init --network ${network}" ` +
-    `or update your config. See ${BLOCKFROST_DOCS}`
+    `Midnight moved the ${network} RPC and indexer to Blockfrost. ${blockfrostClosingNote(network)} ${otherEndpointsAdvice(network)}`
   );
 }
