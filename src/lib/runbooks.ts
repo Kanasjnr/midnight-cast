@@ -49,6 +49,25 @@ function otherNetworksOnly(when: string | undefined, network: string): boolean {
 }
 
 /** Whether the parts appear in the text in order. */
+// Strings the service desk lists bare that turn up in errors from any tool, not only Midnight's. A row that matches on
+// one alone links its runbook only when the error also shows what the row is about, so a refused indexer connection
+// isn't sent to the proof server's runbook, or an npm 404 for any package to the one for AI-written Midnight code.
+const MIDNIGHT_PACKAGE = /@midnight-?ntwrk\//i;
+const NEEDS_CONTEXT = new Map<string, RegExp>([
+  ["connect ECONNREFUSED", /:6300\b|proof/i],
+  ["Giving up.", /proof|proving/i],
+  ["registry.npmjs.org", MIDNIGHT_PACKAGE],
+  ["npm.pkg.github.com", MIDNIGHT_PACKAGE],
+  ["No matching version found for", MIDNIGHT_PACKAGE],
+  ["has no exported member named", MIDNIGHT_PACKAGE],
+  ["is undefined for contract", /verifier|circuit|deploy/i],
+]);
+
+function inContext(text: string, parts: string[]): boolean {
+  const needs = parts.length === 1 ? NEEDS_CONTEXT.get(parts[0]!) : undefined;
+  return !needs || needs.test(text);
+}
+
 function inOrder(text: string, parts: string[]): boolean {
   let from = 0;
   for (const part of parts) {
@@ -63,7 +82,8 @@ function inOrder(text: string, parts: string[]): boolean {
  * The runbook rows whose error strings appear in the text, longest match first, each runbook once: a shorter
  * row lists only the runbooks a longer one didn't, and none once its first runbook is listed, so "Invalid Transaction" adds nothing to
  * "1010: Invalid Transaction: Custom error:". With a network, a row whose context names only other networks,
- * such as "on Mainnet" on preview, is left out.
+ * such as "on Mainnet" on preview, is left out, and so is a match on a string too generic to stand alone without
+ * what it's about in the error (NEEDS_CONTEXT).
  */
 export function matchRunbooks(
   text: string,
@@ -72,7 +92,7 @@ export function matchRunbooks(
   const hits = index.lookups
     .flatMap((row, order) => {
       if (network && otherNetworksOnly(row.when, network)) return [];
-      const hit = row.match.find((parts) => inOrder(text, parts));
+      const hit = row.match.find((parts) => inOrder(text, parts) && inContext(text, parts));
       return hit ? [{ row, order, matched: hit.join(" … ") }] : [];
     })
     .sort((a, b) => b.matched.length - a.matched.length || a.order - b.order);
