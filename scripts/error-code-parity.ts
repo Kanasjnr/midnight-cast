@@ -161,14 +161,18 @@ export function deployedNodeReleases(
     // there's nothing to compare it with: mainnet's table is another ledger's, and would read as a large drift.
     (mapLedger === undefined ? releases.find((r) => r.networks.includes(REFERENCE_NETWORK)) : undefined);
   if (!reference) {
-    throw new Error(
-      mapLedger === undefined
-        ? `The support matrix has no ${REFERENCE_NETWORK} entry`
-        : `No network runs ledger ${mapLedger}, and the map names no node release (nodeTag) to check it against`,
-    );
+    if (mapLedger !== undefined) throw new NoReleaseForLedger(mapLedger);
+    throw new Error(`The support matrix has no ${REFERENCE_NETWORK} entry`);
   }
   // Other releases on the same ledger are compared with it; one on another ledger has its own map.
   return { reference, others: releases.filter((r) => r !== reference && (mapLedger === undefined || onLedger(r))) };
+}
+
+/** A map for a ledger no network runs, with no node release of its own to check it against: a lasting problem, not a retry. */
+export class NoReleaseForLedger extends Error {
+  constructor(readonly ledger: string) {
+    super(`No network runs ledger ${ledger}, and the map names no node release (nodeTag) to check it against`);
+  }
 }
 
 /** Networks on a ledger none of the maps covers, such as a newer one: decode would read their codes with the wrong map. */
@@ -220,7 +224,16 @@ async function checkMap(file: string, matrix: SupportMatrixFile, expert: ExpertE
     nodeTag?: string | null;
     codes: Record<string, { name: string; nodeName?: string }>;
   };
-  const { reference, others } = deployedNodeReleases(matrix, map.ledger, map.nodeTag ?? undefined);
+  let releases: ReturnType<typeof deployedNodeReleases>;
+  try {
+    releases = deployedNodeReleases(matrix, map.ledger, map.nodeTag ?? undefined);
+  } catch (err) {
+    if (!(err instanceof NoReleaseForLedger)) throw err;
+    // Reported as a failed check, and the other maps are still checked.
+    console.log(`${file} (ledger ${map.ledger}): not checked. ${err.message}: set its nodeTag, or remove the map.`);
+    return true;
+  }
+  const { reference, others } = releases;
   const [node, ...otherTables] = await Promise.all([
     fetchNodeTable(reference).then((table) => {
       if (!table) throw new Error(`No ledger error table found in midnight-node ${reference.tag}`);
