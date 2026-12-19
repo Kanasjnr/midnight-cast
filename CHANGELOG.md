@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Blockfrost is closing
+- Blockfrost is shutting down: it has taken no new accounts since 1 December 2026, and closes Midnight Preprod on 30 December 2026 and Midnight Mainnet on 31 January 2027. midnight-cast no longer tells anyone to create a Blockfrost project. Where it asked for a project ID (the missing-ID error, `config init`, `config show`, the CLI and MCP help, the agent guide, the plugin's options and the MCP Registry entry), it now gives those dates, says an existing ID works until then, and shows how to point midnight-cast at another provider's endpoints or a node and indexer of your own, which need no project ID
+- A command that uses Blockfrost's endpoints warns when Blockfrost closes that network, and `config show` has a `blockfrost` field with how to switch
+- Once Blockfrost has closed a network, any failure from its endpoints (a refused connection, a missing host, an HTTP error or a WebSocket close) is reported as the shutdown, with the same advice, in every command and MCP tool, `health` included
+- `decode --raw` no longer sends people from the retired `rpc.<network>.midnight.network` and `indexer.<network>.midnight.network` hosts to Blockfrost, and its Blockfrost token messages give the shutdown dates
+- `config init --rpc <url> --indexer-http <url> --indexer-ws <url>` wrote Blockfrost's endpoints anyway, since those flags are also the program's and Commander gave them to it; it now writes the ones given
+- A preprod or mainnet config with its own RPC no longer keeps Blockfrost's RPC WebSocket URL, which made midnight-cast ask for a project ID for endpoints that need none, from the config file and from `--rpc` alike
+
 ### Support matrix
 - Preprod and mainnet run node 2.1.300 on runtime spec 2001300 (ledger 9.1.0.2), as their nodes report and Midnight's published matrix lists; 0.3.0 reported mainnet's runtime spec as a mismatch. Node 2.1.300 is their minimum. Preview stays on 2.1.101 and 2001100, since its runtime hasn't moved. Every network's project pins move to Compact runtime 0.22.0 and the Midnight.js 6.0.0 indexer data provider
 
