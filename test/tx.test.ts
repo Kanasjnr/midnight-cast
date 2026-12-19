@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { resolveNetwork } from "../src/config.js";
 import { formatTransactionHuman, getTransaction } from "../src/lib/transaction.js";
+import { liveOn } from "./live-networks.js";
 
-const integration = process.env.INTEGRATION === "1";
+const integration = liveOn("preprod");
 
 // Block 909000 on preprod (stable enough for integration smoke test)
 const SAMPLE_TX_HASH =

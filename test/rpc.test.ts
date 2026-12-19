@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { rpcCommand } from "../src/commands/rpc.js";
 import { READ_ONLY_RPC_METHODS, isReadOnlyRpcMethod } from "../src/lib/rpc-methods.js";
 import { withOwnWarnings } from "../src/output.js";
+import { liveOn } from "./live-networks.js";
 
 const answer = (result: unknown) =>
   new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }), { headers: { "content-type": "application/json" } });
@@ -72,7 +73,7 @@ describe("rpcCommand", () => {
     expect(result.error).toContain("Invalid JSON params");
   });
 
-  it.skipIf(!integration)("calls chain_getHeader on preprod", async () => {
+  it.skipIf(!liveOn("preprod"))("calls chain_getHeader on preprod", async () => {
     const result = await rpcCommand(
       "chain_getHeader",
       "[]",
