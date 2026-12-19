@@ -94,15 +94,17 @@ describe("decode --raw recognises messages from current tooling", () => {
   it("a failure from a retired mainnet or preprod host", () => {
     const mainnet = decodeRaw("getaddrinfo ENOTFOUND indexer.mainnet.midnight.network");
     expect(mainnet.decodings).toEqual([expect.objectContaining({ id: "retired-midnight-host", name: "Retired mainnet endpoint" })]);
-    expect(mainnet.next).toEqual(["midnight-cast config init --network mainnet"]);
+    expect(mainnet.next).toEqual(["midnight-cast config init --network mainnet --rpc <node RPC URL> --indexer-http <indexer GraphQL URL> --indexer-ws <indexer WebSocket URL>"]);
+    // Blockfrost, which served them after, is shutting down too, so the fix doesn't send people to it.
+    expect(mainnet.decodings[0]).toMatchObject({ description: expect.stringContaining("Midnight Mainnet closes on 31 January 2027"), fix: expect.not.stringContaining("project ID") });
     // What the preprod indexer answers since its shutdown, with HTTP 410.
     const preprod = decodeRaw(
       '{"errors":[{"message":"indexer.preprod.midnight.network was decommissioned on 2026-10-09. Use indexer.preprod.shielded.tools, or the Blockfrost-hosted indexer.","extensions":{"code":"ENDPOINT_DECOMMISSIONED"}}],"data":null}',
     );
     expect(preprod.decodings).toEqual([
-      expect.objectContaining({ id: "retired-midnight-host", description: expect.stringContaining("retired on 2026-10-09"), fix: expect.stringContaining("Midnight Preprod project ID") }),
+      expect.objectContaining({ id: "retired-midnight-host", description: expect.stringContaining("retired on 2026-10-09"), fix: expect.stringContaining("a node and indexer of your own") }),
     ]);
-    expect(preprod.next).toEqual(["midnight-cast config init --network preprod"]);
+    expect(preprod.next).toEqual(["midnight-cast config init --network preprod --rpc <node RPC URL> --indexer-http <indexer GraphQL URL> --indexer-ws <indexer WebSocket URL>"]);
   });
 
   it("output from Compact 0.35, which targets ledger 9", () => {

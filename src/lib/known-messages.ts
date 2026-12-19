@@ -1,4 +1,4 @@
-import { RETIRED, RETIRED_HOSTS, blockfrostProject, networkTitle as title } from "./blockfrost.js";
+import { RETIRED, RETIRED_HOSTS, blockfrostShutdownSummary, networkTitle as title } from "./blockfrost.js";
 import type { NextStep } from "../output.js";
 import { loadSupportMatrix } from "./versions.js";
 import { FORKED_IN_PLACE, LEDGER_8_LAST_SPEC, LEDGER_9_FIRST_SPEC, PUBLIC_NETWORKS, ledgerMajor, names, publicNetworks, runs } from "./network-names.js";
@@ -113,8 +113,8 @@ const PATTERNS: Pattern[] = [
       id: "blockfrost-missing-token",
       name: "Blockfrost: missing project token",
       description: "Blockfrost served the request but no project ID was sent with it.",
-      fix: "Send the Blockfrost project ID with every request: as the project_id header over HTTP, or the project_id URL parameter for WebSockets. Each network needs its own. midnight-cast itself reads it from --project-id, the network's config section, BLOCKFROST_<NETWORK>_PROJECT_ID (such as BLOCKFROST_PREPROD_PROJECT_ID) or BLOCKFROST_PROJECT_ID.",
-      next: [{ command: "midnight-cast config show --network <network>", reason: "See whether a project ID is configured and where it comes from" }],
+      fix: `Send the Blockfrost project ID with every request: as the project_id header over HTTP, or the project_id URL parameter for WebSockets. Each network needs its own. midnight-cast itself reads it from --project-id, the network's config section, BLOCKFROST_<NETWORK>_PROJECT_ID (such as BLOCKFROST_PREPROD_PROJECT_ID) or BLOCKFROST_PROJECT_ID. ${blockfrostShutdownSummary()} Without a project ID, or once a network closes, use another provider's endpoints or a node and indexer of your own.`,
+      next: [{ command: "midnight-cast config show --network <network>", reason: "See whether a project ID is configured, and how to switch away from Blockfrost" }],
     }),
   },
   {
@@ -123,8 +123,8 @@ const PATTERNS: Pattern[] = [
       id: "blockfrost-invalid-token",
       name: "Blockfrost: invalid project token",
       description: "Blockfrost rejected the project ID: it is wrong, revoked, or for a different network.",
-      fix: 'Use a project ID created for the same network: a Midnight Preprod project for preprod, a Midnight Mainnet one (its ID starts with "nightmainnet") for mainnet. Copy it again from the Blockfrost dashboard.',
-      next: [{ command: "midnight-cast config show --network <network>", reason: "See which project ID is used and where it comes from" }],
+      fix: `Use a project ID created for the same network: a Midnight Preprod project for preprod, a Midnight Mainnet one (its ID starts with "nightmainnet") for mainnet. Copy it again from the Blockfrost dashboard. ${blockfrostShutdownSummary()} Once a network closes, no project ID works for it: use another provider's endpoints or a node and indexer of your own.`,
+      next: [{ command: "midnight-cast config show --network <network>", reason: "See which project ID is used, and how to switch away from Blockfrost" }],
     }),
   },
   {
@@ -132,13 +132,17 @@ const PATTERNS: Pattern[] = [
     test: new RegExp([...RETIRED_HOSTS].map((host) => `\\b${host.replaceAll(".", "\\.")}\\b`).join("|"), "i"),
     describe: (match) => {
       const { network, date } = RETIRED[match[0].toLowerCase()]!;
-      const project = blockfrostProject(network);
       return {
         id: "retired-midnight-host",
         name: `Retired ${network} endpoint`,
-        description: `rpc.${network}.midnight.network and indexer.${network}.midnight.network were retired on ${date}. The ${network} RPC and indexer are now served by Blockfrost.`,
-        fix: `Point the app and tools at Blockfrost's ${network} endpoints with a ${project} project ID.`,
-        next: [{ command: `midnight-cast config init --network ${network}`, reason: `Write a config with the Blockfrost ${network} endpoints` }],
+        description: `rpc.${network}.midnight.network and indexer.${network}.midnight.network were retired on ${date}. Blockfrost served the ${network} RPC and indexer after them. ${blockfrostShutdownSummary()}`,
+        fix: `Point the app and tools at another provider's ${network} endpoints, or at a node and indexer of your own.`,
+        next: [
+          {
+            command: `midnight-cast config init --network ${network} --rpc <node RPC URL> --indexer-http <indexer GraphQL URL> --indexer-ws <indexer WebSocket URL>`,
+            reason: `Write a config with the ${network} endpoints you use`,
+          },
+        ],
       };
     },
   },
