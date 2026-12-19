@@ -32,6 +32,7 @@ import {
   type VersionsReport,
 } from "../src/lib/versions.js";
 import { headRegression, serviceDeskSection, type Attempt, type Evidence, type HeadSample, type ReportInput } from "./service-desk.js";
+import { liveEndpointSecrets, uncheckableReason } from "./live-endpoints.js";
 
 export { UPSTREAM_MATRIX_URL, parseUpstreamMatrix, versionFromTag } from "../src/lib/upstream-matrix.js";
 export type { Component, ComponentVersions, UpstreamMatrix } from "../src/lib/upstream-matrix.js";
@@ -534,7 +535,24 @@ async function main(): Promise<number> {
     return EXIT.error;
   }
   const network = opts.network;
-  const secrets = Object.entries(process.env).filter(([name]) => isProjectIdEnv(name)).map(([, value]) => value);
+  const secrets = [
+    ...Object.entries(process.env).filter(([name]) => isProjectIdEnv(name)).map(([, value]) => value),
+    ...liveEndpointSecrets(),
+  ];
+
+  // A network CI can no longer reach, such as preprod once Blockfrost has closed it, is reported as unchecked:
+  // not an outage of the network, and nothing for its issue to track.
+  const unchecked = uncheckableReason(network);
+  if (unchecked) {
+    const report = `## ⏭️ Live check: ${network} not checked\n\n${unchecked}\n`;
+    const out = resolve(opts.out);
+    mkdirSync(out, { recursive: true });
+    writeFileSync(join(out, "report.md"), report);
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${report}\n`);
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, "status=unchecked\nfingerprint=unchecked\nblockers=\n");
+    console.log(report);
+    return EXIT.clean;
+  }
 
   const matrix = JSON.parse(
     readFileSync(join(root, "src", "data", "support-matrix.json"), "utf8"),
