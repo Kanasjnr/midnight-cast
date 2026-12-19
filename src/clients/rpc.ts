@@ -51,12 +51,15 @@ export async function jsonRpc<T>(
     );
   }
 
-  const body = await readJson<JsonRpcResponse<T>>(response, "RPC");
+  // A closed Blockfrost network may still answer, with a page that isn't JSON-RPC.
+  const body = await readJson<JsonRpcResponse<T>>(response, "RPC").catch((err: unknown) => {
+    throw err instanceof NetworkError ? orBlockfrostClosed(err, target) : err;
+  });
   if (body.error) {
-    throw new NetworkError(`RPC error: ${sanitizeForOutput(body.error.message)}`, "rpc_error", "RPC");
+    throw orBlockfrostClosed(new NetworkError(`RPC error: ${sanitizeForOutput(body.error.message)}`, "rpc_error", "RPC"), target);
   }
   if (body.result === undefined) {
-    throw new NetworkError("RPC unreachable (empty result)", "invalid_response", "RPC");
+    throw orBlockfrostClosed(new NetworkError("RPC unreachable (empty result)", "invalid_response", "RPC"), target);
   }
   return body.result;
 }

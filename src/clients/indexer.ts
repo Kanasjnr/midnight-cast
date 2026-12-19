@@ -44,16 +44,18 @@ export async function gqlPost<T>(
     );
   }
 
-  const body = await readJson<GqlResponse<T>>(response, "Indexer");
+  // A closed Blockfrost network may still answer, with a page that isn't GraphQL.
+  const body = await readJson<GqlResponse<T>>(response, "Indexer").catch((err: unknown) => {
+    throw err instanceof NetworkError ? orBlockfrostClosed(err, target) : err;
+  });
   if (body.errors?.length) {
-    throw new NetworkError(
-      `Indexer rejected the query: ${body.errors.map((e) => e.message).join("; ")}`,
-      "graphql_error",
-      "Indexer",
+    throw orBlockfrostClosed(
+      new NetworkError(`Indexer rejected the query: ${body.errors.map((e) => e.message).join("; ")}`, "graphql_error", "Indexer"),
+      target,
     );
   }
   if (!body.data) {
-    throw new NetworkError("Indexer unreachable (no data)", "invalid_response", "Indexer");
+    throw orBlockfrostClosed(new NetworkError("Indexer unreachable (no data)", "invalid_response", "Indexer"), target);
   }
   return body.data;
 }
@@ -196,7 +198,7 @@ export async function subscribeDustEvents(
           reject(
             lastFailure
               ? wsFailure(lastFailure, endpoints.indexerWs)
-              : subscriptionTimeout(everConnected, options.targetId !== undefined),
+              : orBlockfrostClosed(subscriptionTimeout(everConnected, options.targetId !== undefined), endpoints.indexerWs),
           );
         } else {
           resolve(events);
@@ -463,7 +465,7 @@ export async function unshieldedHoldings(
     const timer = setTimeout(() => {
       // Nothing at all is a failure; part of the history is a partial answer.
       if (highest === undefined && transactions === 0) {
-        finish(lastFailure ? wsFailure(lastFailure, endpoints.indexerWs) : subscriptionTimeout(connected, false));
+        finish(lastFailure ? wsFailure(lastFailure, endpoints.indexerWs) : orBlockfrostClosed(subscriptionTimeout(connected, false), endpoints.indexerWs));
       } else finish({ complete: false });
     }, timeoutMs);
     if (signal?.aborted) return finish(new Error("Cancelled"));
