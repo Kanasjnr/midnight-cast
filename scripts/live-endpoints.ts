@@ -4,6 +4,7 @@
 // because a provider's URL can hold its API key, and everything that reports on a live run redacts them.
 
 import { blockfrostClosed, blockfrostClosingNote, servedNetwork, usesBlockfrost } from "../src/lib/blockfrost.js";
+import { resolveNetwork } from "../src/config.js";
 import { BUILTIN_NETWORKS } from "../src/networks.js";
 
 const PARTS = { rpc: "RPC", indexerHttp: "INDEXER_HTTP", indexerWs: "INDEXER_WS" } as const;
@@ -27,13 +28,20 @@ export function liveEndpoints(network: string, env: NodeJS.ProcessEnv = process.
 
 /**
  * Why CI can't check a network, or undefined when it can: a network whose built-in endpoints are Blockfrost's, after
- * Blockfrost closes it, with no endpoints of its own in CI. Its checks are skipped with this reason, not failed.
+ * Blockfrost closes it, with no endpoints of its own in CI or in the config. Its checks are skipped with this reason, not failed.
  */
 export function uncheckableReason(network: string, env: NodeJS.ProcessEnv = process.env, now = Date.now()): string | undefined {
-  const builtin = BUILTIN_NETWORKS[network];
-  if (!builtin || liveEndpoints(network, env) || !usesBlockfrost(builtin)) return undefined;
-  const served = servedNetwork(builtin, network);
+  if (!BUILTIN_NETWORKS[network] || liveEndpoints(network, env)) return undefined;
+  // The endpoints the CLI would use, so a config written with config init and other endpoints counts.
+  let endpoints: { rpc: string; indexerHttp: string; indexerWs: string };
+  try {
+    endpoints = resolveNetwork(network, {}, { requireProjectId: false });
+  } catch {
+    return undefined;
+  }
+  if (!usesBlockfrost(endpoints)) return undefined;
+  const served = servedNetwork(endpoints, network);
   if (!blockfrostClosed(served, now)) return undefined;
   const secrets = (Object.keys(PARTS) as Array<keyof typeof PARTS>).map((part) => liveEndpointEnv(network, part)).join(", ");
-  return `${blockfrostClosingNote(served, now)} CI has no other ${network} endpoints: set the ${secrets} repository secrets to check it again.`;
+  return `${blockfrostClosingNote(served, now)} There are no other ${network} endpoints: set the ${secrets} repository secrets, or locally write others with midnight-cast config init, to check it again.`;
 }
