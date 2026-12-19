@@ -16,7 +16,7 @@ describe("decode --raw recognises messages from current tooling", () => {
         kind: "message",
         id: "unsupported-block-version",
         description: expect.stringContaining("which Preprod ran before its Ledger 9 upgrade. Those blocks are still in the chain's history"),
-        fix: "Upgrade the node and toolkit to 2.1.101 or later, which Preprod runs now.",
+        fix: "Upgrade the node and toolkit to 2.1.300 or later, which Preprod runs now.",
       }),
     ]);
     expect(result.next).toEqual(["midnight-cast versions preprod"]);
@@ -24,7 +24,7 @@ describe("decode --raw recognises messages from current tooling", () => {
 
   it("says only the networks that forked in place hold the pre-fork runtime, and nothing about other old ones", () => {
     const [any] = decodeRaw("UnsupportedBlockVersion(1000300)").decodings;
-    expect(any).toMatchObject({ description: expect.stringContaining("which Preview, Preprod and Mainnet ran before their Ledger 9 upgrade"), fix: expect.stringContaining("which Preview, Preprod and Mainnet run now") });
+    expect(any).toMatchObject({ description: expect.stringContaining("which Preview, Preprod and Mainnet ran before their Ledger 9 upgrade"), fix: expect.stringContaining("2.1.101 or later for Preview, 2.1.300 or later for Preprod and Mainnet") });
     // Preview crossed the fork in place too, at block 1572, so its history holds those blocks.
     const [preview] = decodeRaw("UnsupportedBlockVersion(1000300)", "preview").decodings;
     expect(preview).toMatchObject({ description: expect.stringContaining("which Preview ran before its Ledger 9 upgrade. Those blocks are still in the chain's history") });
@@ -45,14 +45,29 @@ describe("decode --raw recognises messages from current tooling", () => {
       });
     }, { only: true }));
 
-  it("UnsupportedBlockVersion on the Ledger 9 runtime names the networks that run it", () => {
-    expect(decodeRaw("Error: UnsupportedBlockVersion(2001100)").decodings).toEqual([
+  it("UnsupportedBlockVersion on a Ledger 9 runtime names the networks that run it", () => {
+    expect(decodeRaw("Error: UnsupportedBlockVersion(2001300)").decodings).toEqual([
       expect.objectContaining({
         id: "unsupported-block-version",
-        description: expect.stringContaining("which Preview, Preprod and Mainnet run"),
-        fix: "Upgrade the node and toolkit to 2.1.101 or later, which Preview, Preprod and Mainnet run on this runtime.",
+        description: expect.stringContaining("which Preprod and Mainnet run"),
+        fix: "Upgrade the node and toolkit to 2.1.300 or later, which Preprod and Mainnet run on this runtime.",
       }),
     ]);
+  });
+
+  it("treats the first Ledger 9 runtime as history on the networks that moved past it", () => {
+    const [any] = decodeRaw("UnsupportedBlockVersion(2001100)").decodings;
+    expect(any).toMatchObject({
+      description: expect.stringContaining("which Preview runs, and Preprod and Mainnet ran from their Ledger 9 fork until moving to a later runtime"),
+      fix: "Upgrade the node and toolkit to the version the network runs now: 2.1.101 or later for Preview, 2.1.300 or later for Preprod and Mainnet.",
+    });
+    expect(decodeRaw("UnsupportedBlockVersion(2001100)", "mainnet").decodings[0]).toMatchObject({
+      description: expect.stringContaining("which Mainnet ran from its Ledger 9 fork until moving to a later runtime"),
+      fix: "Upgrade the node and toolkit to 2.1.300 or later, which Mainnet runs now.",
+    });
+    expect(decodeRaw("UnsupportedBlockVersion(2001100)", "preview").decodings[0]).toMatchObject({
+      fix: "Upgrade the node and toolkit to 2.1.101 or later, which Preview runs on this runtime.",
+    });
   });
 
   it("the indexer's wording of the same error, for another runtime", () => {
@@ -146,17 +161,17 @@ describe("decode --raw recognises messages from current tooling", () => {
   });
 
   it("gives each network its own version when they differ", () =>
-    withSupportMatrix({ preview: { indexer: "4.4.200" }, preprod: { runtimeSpec: 1000300 } }, () => {
-      expect(decodeRaw("Unsupported node version 2001100").decodings[0]).toMatchObject({
-        fix: "Upgrade the indexer to the version the network runs on this runtime: 4.4.200 or later for Preview, 4.4.101 or later for Mainnet.",
+    withSupportMatrix({ preprod: { indexer: "4.4.200" } }, () => {
+      expect(decodeRaw("Unsupported node version 2001300").decodings[0]).toMatchObject({
+        fix: "Upgrade the indexer to the version the network runs on this runtime: 4.4.200 or later for Preprod, 4.4.101 or later for Mainnet.",
       });
     }));
 
   it("tells the indexer, not the node, to upgrade when the indexer reports the runtime", () => {
-    expect(decodeRaw("Unsupported node version 2001100").decodings).toEqual([
+    expect(decodeRaw("Unsupported node version 2001300").decodings).toEqual([
       expect.objectContaining({
         description: expect.stringContaining("An indexer built for an older runtime"),
-        fix: "Upgrade the indexer to 4.4.101 or later, which Preview, Preprod and Mainnet run on this runtime.",
+        fix: "Upgrade the indexer to 4.4.101 or later, which Preprod and Mainnet run on this runtime.",
       }),
     ]);
   });

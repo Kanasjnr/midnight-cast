@@ -215,15 +215,15 @@ describe("minimum node and runtime spec", () => {
     expect(buildVersionChecks(strict, live("1.0.400")).find((c) => c.label === "node")).toMatchObject({ ok: true, note: `recommended ${row.node}` });
   });
 
-  it("needs node 2.1.101 and ledger 9 on every network, and says why", () => {
+  it("needs the Ledger 9 node each network's runtime runs, and says why", () => {
     const bundled = loadSupportMatrix();
-    expect(bundled.networks.preprod!.minNodeReason).toContain("9 November 2026");
-    for (const network of ["preview", "preprod", "mainnet"]) {
+    expect(bundled.networks.preview).toMatchObject({ minNode: "2.1.101", runtimeSpec: 2001100, ledger: "9.1.0.0", minNodeReason: expect.stringContaining("Ledger 9") });
+    for (const network of ["preprod", "mainnet"]) {
       expect(bundled.networks[network], network).toMatchObject({
-        minNode: "2.1.101",
-        runtimeSpec: 2001100,
-        ledger: "9.1.0.0",
-        minNodeReason: expect.stringContaining("Ledger 9"),
+        minNode: "2.1.300",
+        runtimeSpec: 2001300,
+        ledger: "9.1.0.2",
+        minNodeReason: expect.stringContaining("2001300"),
       });
     }
   });
