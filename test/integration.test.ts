@@ -6,9 +6,13 @@ import { promisify } from "node:util";
 import { join } from "node:path";
 import { loadSupportMatrix } from "../src/lib/versions.js";
 import { parseEnvelope } from "./schema.js";
+import { uncheckableReason } from "../scripts/live-endpoints.js";
 
 const execFileAsync = promisify(execFile);
-const integration = process.env.INTEGRATION === "1";
+// Preprod through CI's own endpoints, or through Blockfrost until Blockfrost closes it.
+const unchecked = uncheckableReason("preprod");
+if (process.env.INTEGRATION === "1" && unchecked) console.warn(`preprod integration tests skipped: ${unchecked}`);
+const integration = process.env.INTEGRATION === "1" && !unchecked;
 const cli = join(process.cwd(), "dist", "cli.js");
 
 async function runMn(

@@ -3,9 +3,16 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { join } from "node:path";
 import { parseEnvelope } from "./schema.js";
+import { liveEndpoints, uncheckableReason } from "../scripts/live-endpoints.js";
 
 const execFileAsync = promisify(execFile);
-const enabled = process.env.INTEGRATION === "1" && Boolean(process.env.BLOCKFROST_MAINNET_PROJECT_ID || process.env.BLOCKFROST_PROJECT_ID);
+// Through CI's own mainnet endpoints, or through Blockfrost with a project ID until Blockfrost closes mainnet.
+const unchecked = uncheckableReason("mainnet");
+if (process.env.INTEGRATION === "1" && unchecked) console.warn(`mainnet smoke tests skipped: ${unchecked}`);
+const enabled =
+  process.env.INTEGRATION === "1" &&
+  !unchecked &&
+  Boolean(liveEndpoints("mainnet") || process.env.BLOCKFROST_MAINNET_PROJECT_ID || process.env.BLOCKFROST_PROJECT_ID);
 const cli = join(process.cwd(), "dist", "cli.js");
 
 async function runMn(
@@ -26,7 +33,7 @@ async function runMn(
   }
 }
 
-describe.skipIf(!enabled)("smoke (live mainnet via Blockfrost)", () => {
+describe.skipIf(!enabled)("smoke (live mainnet)", () => {
   it("midnight-cast ping mainnet", async () => {
     const { code, stdout } = await runMn(["ping", "mainnet", "--json"]);
     expect(code).toBe(0);
