@@ -52,6 +52,11 @@ describe("decodeCommand", () => {
       expect(data.mapMismatch).toContain("this map is ledger 9.1.0.2's, and mainnet runs ledger 9.2.0.0");
     }));
 
+  it("shows no mismatch on the Map line for a ledger the map covers, and counts its networks", () => {
+    expect(decodeCommand(["170"], { network: "preview" }).data as string).toMatch(/Map: {4}ledger 9\.1\.0\.2 \(preview, updated [\d-]+\)\n/);
+    expect(decodeCommand(["170"], {}).data as string).toContain("(the ledger Preview, Preprod and Mainnet run;");
+  });
+
   it("labels the map a retired code was read with when the network's ledger isn't known", () => {
     const text = decodeCommand(["182"], { network: "local" }).data as string;
     expect(text).toContain("Map:    ledger 8.1.3 (the map that has this code; the support matrix doesn't say which ledger local runs");
