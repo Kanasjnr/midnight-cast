@@ -15,6 +15,7 @@ import {
   networkProjectIdEnv,
   pluginProjectIdEnv,
   projectIdNetwork,
+  blockfrostParts,
   blockfrostShutdownWarning,
   isRetiredUrl,
   servedNetwork,
@@ -206,7 +207,7 @@ function attachProjectId(
   ];
   const found = candidates.find(([, value]) => value && value.trim() !== "");
   if (!found) {
-    if (required) throw new Error(missingProjectIdError(network, skipped, served));
+    if (required) throw new Error(missingProjectIdError(network, skipped, served, blockfrostParts(endpoints)));
     return undefined;
   }
 

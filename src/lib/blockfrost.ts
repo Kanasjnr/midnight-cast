@@ -113,14 +113,28 @@ export function projectIdNetwork(projectId: string): string | undefined {
   return /^night(mainnet|preprod|preview)/.exec(projectId.trim())?.[1];
 }
 
-export function usesBlockfrost(endpoints: {
-  rpc?: string;
-  rpcWs?: string;
-  indexerHttp?: string;
-  indexerWs?: string;
-}): boolean {
-  return [endpoints.rpc, endpoints.rpcWs, endpoints.indexerHttp, endpoints.indexerWs].some(isBlockfrostUrl);
+// rpcWs isn't read by any client, so a Blockfrost one left in an older config doesn't count: configs written by
+// config init before 0.3.1 kept it after their other endpoints were changed by hand.
+export function usesBlockfrost(endpoints: { rpc?: string; indexerHttp?: string; indexerWs?: string }): boolean {
+  return blockfrostParts(endpoints).length > 0;
 }
+
+/** Which of the endpoints midnight-cast calls are Blockfrost's, as people name them. */
+export function blockfrostParts(endpoints: { rpc?: string; indexerHttp?: string; indexerWs?: string }): string[] {
+  const parts: Array<[string | undefined, string]> = [
+    [endpoints.rpc, "RPC"],
+    [endpoints.indexerHttp, "indexer"],
+    [endpoints.indexerWs, "indexer WebSocket"],
+  ];
+  const on = parts.filter(([url]) => isBlockfrostUrl(url)).map(([, name]) => name);
+  // The indexer's two URLs are one service when both are Blockfrost's.
+  return on.includes("indexer") ? on.filter((name) => name !== "indexer WebSocket") : on;
+}
+
+const partsPhrase = (parts: string[]) => {
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : (parts[0] ?? "RPC and indexer");
+  return `${list} ${parts.length === 1 && parts[0] !== "RPC and indexer" ? "is" : "are"}`;
+};
 
 /** Where a network's project ID is read from. `served` is the network Blockfrost serves, when the config names it otherwise. */
 export const projectIdSources = (network: string, served = network) =>
@@ -180,25 +194,31 @@ export function blockfrostHttpError(service: "RPC" | "Indexer", status: number, 
  * its config section; `served` is the network Blockfrost serves, which names the project and the variable.
  * `skipped` names a variable whose ID was made for another network, so it wasn't used.
  */
-export function missingProjectIdError(network: string, skipped?: { env: string; network: string }, served = network): string {
+export function missingProjectIdError(
+  network: string,
+  skipped?: { env: string; network: string },
+  served = network,
+  parts = ["RPC", "indexer"],
+): string {
+  const which = `The ${network} ${partsPhrase(parts)}`;
   const wrong = skipped
     ? `${skipped.env} holds a ${blockfrostProject(skipped.network)} project ID, and ${network} rejects IDs from other networks. `
     : "";
   const shutdown = `${blockfrostClosingNote(served)} ${otherEndpointsAdvice(network)}`;
   if (blockfrostClosed(served)) {
-    return `The ${network} RPC and indexer in the config are Blockfrost's. ${shutdown}`;
+    return `${which} Blockfrost's in the config. ${shutdown}`;
   }
   if (inMcpCall()) {
     const fix = fromPlugin(served)
       ? `enter it in ${PLUGIN_OPTION}, or export ${networkProjectIdEnv(served)} before starting Claude Code`
       : `add ${networkProjectIdEnv(served)} with it to this server's env in the MCP client's configuration and restart the server`;
     return (
-      `The ${network} RPC and indexer are served by Blockfrost and need a project ID, and this MCP server has none for ${network}. ${wrong}` +
+      `${which} served by Blockfrost and need${parts.length === 1 ? "s" : ""} a project ID, and this MCP server has none for ${network}. ${wrong}` +
       `${shutdown} If you already have a ${blockfrostProject(served)} project ID, it works until then: ${fix}.`
     );
   }
   return (
-    `The ${network} RPC and indexer are served by Blockfrost and need a project token. ${wrong}` +
+    `${which} served by Blockfrost and need${parts.length === 1 ? "s" : ""} a project token. ${wrong}` +
     `${shutdown} If you already have a ${blockfrostProject(served)} project ID, it works until then: set ${networkProjectIdEnv(served)}=<project id>, ` +
     `pass --project-id, or set blockfrost_project_id under [networks.${network}] in the config.`
   );
