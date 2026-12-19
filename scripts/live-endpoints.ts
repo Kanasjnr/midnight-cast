@@ -1,0 +1,39 @@
+// Where CI reaches each public network. Preprod and mainnet default to Blockfrost, which is shutting down; the
+// LIVE_<NETWORK>_RPC, LIVE_<NETWORK>_INDEXER_HTTP and LIVE_<NETWORK>_INDEXER_WS repository secrets point them at
+// other endpoints, written into the CLI's config by .github/actions/endpoints. They're secrets, not variables,
+// because a provider's URL can hold its API key, and everything that reports on a live run redacts them.
+
+import { blockfrostClosed, blockfrostClosingNote, servedNetwork, usesBlockfrost } from "../src/lib/blockfrost.js";
+import { BUILTIN_NETWORKS } from "../src/networks.js";
+
+const PARTS = { rpc: "RPC", indexerHttp: "INDEXER_HTTP", indexerWs: "INDEXER_WS" } as const;
+
+/** The variable that holds one of a network's CI endpoints, such as LIVE_PREPROD_RPC. */
+export const liveEndpointEnv = (network: string, part: keyof typeof PARTS) => `LIVE_${network.toUpperCase()}_${PARTS[part]}`;
+
+export const isLiveEndpointEnv = (name: string) => /^LIVE_[A-Z0-9]+_(?:RPC|INDEXER_HTTP|INDEXER_WS)$/.test(name);
+
+/** Every CI endpoint in the environment, to redact from what a run reports. */
+export const liveEndpointSecrets = (env: NodeJS.ProcessEnv = process.env) =>
+  Object.entries(env)
+    .filter(([name, value]) => isLiveEndpointEnv(name) && value)
+    .map(([, value]) => value!);
+
+/** A network's CI endpoints, when all three are set. */
+export function liveEndpoints(network: string, env: NodeJS.ProcessEnv = process.env) {
+  const [rpc, indexerHttp, indexerWs] = (Object.keys(PARTS) as Array<keyof typeof PARTS>).map((part) => env[liveEndpointEnv(network, part)]?.trim());
+  return rpc && indexerHttp && indexerWs ? { rpc, indexerHttp, indexerWs } : undefined;
+}
+
+/**
+ * Why CI can't check a network, or undefined when it can: a network whose built-in endpoints are Blockfrost's, after
+ * Blockfrost closes it, with no endpoints of its own in CI. Its checks are skipped with this reason, not failed.
+ */
+export function uncheckableReason(network: string, env: NodeJS.ProcessEnv = process.env, now = Date.now()): string | undefined {
+  const builtin = BUILTIN_NETWORKS[network];
+  if (!builtin || liveEndpoints(network, env) || !usesBlockfrost(builtin)) return undefined;
+  const served = servedNetwork(builtin, network);
+  if (!blockfrostClosed(served, now)) return undefined;
+  const secrets = (Object.keys(PARTS) as Array<keyof typeof PARTS>).map((part) => liveEndpointEnv(network, part)).join(", ");
+  return `${blockfrostClosingNote(served, now)} CI has no other ${network} endpoints: set the ${secrets} repository secrets to check it again.`;
+}
