@@ -193,10 +193,10 @@ Example output:
 
 ```text
 Checks:
-  node: expected=>=2.1.101 live=2.1.101 → OK (recommended 2.1.101)
-  runtimeSpec: expected=2001100 live=2001100 → OK (node runtime spec_version vs matrix)
+  node: expected=>=2.1.300 live=2.1.300 → OK (recommended 2.1.300)
+  runtimeSpec: expected=2001300 live=2001300 → OK (node runtime spec_version vs matrix)
   indexer-api: expected=v4 live=v4 → OK (from configured indexer URL path)
-  protocolVersion: expected=2001100 live=2001100 → OK (RPC specVersion vs indexer latest block)
+  protocolVersion: expected=2001300 live=2001300 → OK (RPC specVersion vs indexer latest block)
   proof-server: expected=9.0.2 live=9.0.2 → OK (GET /version on configured proof server URL)
 
 Summary: live stack matches matrix checks ✓

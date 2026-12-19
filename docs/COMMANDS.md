@@ -131,13 +131,13 @@ Sync:
 
 Versions:
   Matrix:          Midnight's published matrix (cached 13m ago)
-  node: OK (expected >=2.1.101, live 2.1.101)
-  runtimeSpec: OK (expected 2001100, live 2001100)
+  node: OK (expected >=2.1.300, live 2.1.300)
+  runtimeSpec: OK (expected 2001300, live 2001300)
   indexer-api: OK (expected v4, live v4)
-  protocolVersion: OK (expected 2001100, live 2001100)
+  protocolVersion: OK (expected 2001300, live 2001300)
   proof-server: OK (expected 9.0.2, live 9.0.2)
 
-Midnight's examples: not verified for this network: no examples report for node 2.1.101 yet (cached 13m ago).
+Midnight's examples: not verified for this network: no examples report for node 2.1.300 yet (cached 13m ago).
 ```
 
 When Midnight's examples have published a report for the node a network runs, that line gives their result instead, for example on preprod's node 1.0.400: "Midnight's examples: 202 passed, 1 failed on node 1.0.400 (preprod, 30 Sep 2026)", with their verdict and a link to the report.
@@ -285,10 +285,10 @@ Example output:
 
 ```text
 Checks:
-  node: expected=>=2.1.101 live=2.1.101 → OK (recommended 2.1.101)
-  runtimeSpec: expected=2001100 live=2001100 → OK (node runtime spec_version vs matrix)
+  node: expected=>=2.1.300 live=2.1.300 → OK (recommended 2.1.300)
+  runtimeSpec: expected=2001300 live=2001300 → OK (node runtime spec_version vs matrix)
   indexer-api: expected=v4 live=v4 → OK (from configured indexer URL path)
-  protocolVersion: expected=2001100 live=2001100 → OK (RPC specVersion vs indexer latest block)
+  protocolVersion: expected=2001300 live=2001300 → OK (RPC specVersion vs indexer latest block)
   proof-server: expected=9.0.2 live=9.0.2 → OK (GET /version on configured proof server URL)
 
 Summary: live stack matches matrix checks ✓
