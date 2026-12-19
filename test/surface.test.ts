@@ -1,9 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { missingProjectIdError } from "../src/lib/blockfrost.js";
 import { NetworkError } from "../src/lib/network-error.js";
 import { runAsMcpCall } from "../src/lib/surface.js";
 
+/** Sets the date the code sees, leaving timers real. */
+function setDate(date: Date) {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(date);
+}
+
 describe("messages for MCP calls", () => {
+  // The project-ID advice holds until Blockfrost closes a network, so the clock is set before preprod's closes.
+  beforeEach(() => setDate(new Date("2026-12-19T12:00:00Z")));
+  afterEach(() => vi.useRealTimers());
+
   it("say where an MCP server gets the Blockfrost ID instead of naming CLI flags", () => {
     // Outside the plugin: the plugin's variable, if this machine has one, changes the advice.
     const plugin = process.env.MIDNIGHT_CAST_PLUGIN_MAINNET_PROJECT_ID;

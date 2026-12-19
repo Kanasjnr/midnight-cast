@@ -96,7 +96,7 @@ describe("decode --raw recognises messages from current tooling", () => {
     expect(mainnet.decodings).toEqual([expect.objectContaining({ id: "retired-midnight-host", name: "Retired mainnet endpoint" })]);
     expect(mainnet.next).toEqual(["midnight-cast config init --network mainnet --rpc <node RPC URL> --indexer-http <indexer GraphQL URL> --indexer-ws <indexer WebSocket URL>"]);
     // Blockfrost, which served them after, is shutting down too, so the fix doesn't send people to it.
-    expect(mainnet.decodings[0]).toMatchObject({ description: expect.stringContaining("Midnight Mainnet closes on 31 January 2027"), fix: expect.not.stringContaining("project ID") });
+    expect(mainnet.decodings[0]).toMatchObject({ description: expect.stringMatching(/Midnight Mainnet clos(?:es|ed) on 31 January 2027/), fix: expect.not.stringContaining("project ID") });
     // What the preprod indexer answers since its shutdown, with HTTP 410.
     const preprod = decodeRaw(
       '{"errors":[{"message":"indexer.preprod.midnight.network was decommissioned on 2026-10-09. Use indexer.preprod.shielded.tools, or the Blockfrost-hosted indexer.","extensions":{"code":"ENDPOINT_DECOMMISSIONED"}}],"data":null}',
