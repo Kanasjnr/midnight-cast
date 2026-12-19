@@ -6,9 +6,10 @@ import { promisify } from "node:util";
 import { join } from "node:path";
 import { loadSupportMatrix } from "../src/lib/versions.js";
 import { parseEnvelope } from "./schema.js";
+import { liveOn } from "./live-networks.js";
 
 const execFileAsync = promisify(execFile);
-const integration = process.env.INTEGRATION === "1";
+const integration = liveOn("preprod");
 const cli = join(process.cwd(), "dist", "cli.js");
 
 async function runMn(

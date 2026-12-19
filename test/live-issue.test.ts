@@ -37,6 +37,11 @@ describe("live-issue", () => {
     expect(planIssueAction("preprod", "outage", "abc", undefined)).toMatchObject({ type: "create" });
   });
 
+  it("closes the issue of a network CI can no longer check, and never opens one for it", () => {
+    expect(planIssueAction("preprod", "unchecked", "unchecked", open("<!-- live-check status: outage -->"))).toEqual({ type: "close", number: 42 });
+    expect(planIssueAction("preprod", "unchecked", "unchecked", undefined)).toMatchObject({ type: "none" });
+  });
+
   it("leaves the issue alone when findings are unchanged", () => {
     const existing = open("<!-- live-check fingerprint: abc -->");
     expect(planIssueAction("preprod", "drift", "abc", existing)).toMatchObject({ type: "none" });
