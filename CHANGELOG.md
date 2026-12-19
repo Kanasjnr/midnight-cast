@@ -24,7 +24,7 @@
 - The upgrade pointer to midnight-examples#88, the Ledger 9 migration, shows only for a project below Midnight.js 5, the major that pull request moved to; a project on 5 is told it's behind the examples' 6 without being sent to a migration it has already made
 
 ### Tests & CI
-- `npm run error-codes` no longer compares a map for a ledger no network runs, and that records no node release, with mainnet's table, which is another ledger's and read as a large drift: it says no network runs that ledger
+- `npm run error-codes` no longer compares a map for a ledger no network runs, and that records no node release, with mainnet's table, which is another ledger's and read as a large drift: it reports that map as not checked, a failed check rather than one to re-run, and still checks the others
 - Preprod's and mainnet's fixtures are re-recorded on runtime 2001300
 
 ## 0.3.0 (25 November 2026)
