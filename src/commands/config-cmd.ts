@@ -12,8 +12,8 @@ import {
   blockfrostClosed,
   blockfrostClosingNote,
   blockfrostNetwork,
+  blockfrostParts,
   blockfrostProject,
-  isBlockfrostUrl,
   networkProjectIdEnv,
   otherEndpointsAdvice,
   projectIdSources,
@@ -55,18 +55,24 @@ export async function configInitCommand(opts: {
       indexerWs: opts.indexerWs,
       proofServer: opts.proofServer,
     });
-    const served = blockfrostNetwork(BUILTIN_NETWORKS[network]?.rpc) ?? network;
-    const needsToken =
-      isBlockfrostUrl(BUILTIN_NETWORKS[network]?.rpc) &&
-      !opts.rpc &&
-      !loadConfigFile().networks?.[network]?.blockfrost_project_id;
+    const builtin = BUILTIN_NETWORKS[network];
+    const written = {
+      rpc: opts.rpc ?? builtin?.rpc,
+      indexerHttp: opts.indexerHttp ?? builtin?.indexerHttp,
+      indexerWs: opts.indexerWs ?? builtin?.indexerWs,
+    };
+    // Any endpoint left on Blockfrost, such as the indexer WebSocket when only --rpc and --indexer-http were given.
+    const parts = blockfrostParts(written);
+    const served = servedNetwork(written, network);
+    const needsToken = parts.length > 0 && !loadConfigFile().networks?.[network]?.blockfrost_project_id;
+    const which = parts.length === 2 && parts[0] === "RPC" && parts[1] === "indexer" ? "" : ` (its ${parts.join(" and ")})`;
     return success({
       message: `Wrote config to ${path}`,
       network,
       ...(needsToken
         ? {
             next:
-              `${network} is served by Blockfrost. ${blockfrostClosingNote(served)} ${otherEndpointsAdvice(network)} ` +
+              `${network} is served by Blockfrost${which}. ${blockfrostClosingNote(served)} ${otherEndpointsAdvice(network)} ` +
               (blockfrostClosed(served)
                 ? ""
                 : `Until then, an existing ${blockfrostProject(served)} project ID works: set ${networkProjectIdEnv(network)}=<project ID> ` +
