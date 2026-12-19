@@ -1,6 +1,9 @@
 {
-  "ledger": "9.1.0.0",
-  "nodeTag": "node-2.1.101",
+  "ledger": "9.1.0.2",
+  "alsoCovers": [
+    "9.1.0.0"
+  ],
+  "nodeTag": "node-2.1.300",
   "updated": "2026-11",
   "docUrl": "https://docs.midnight.network/nodes/error-codes",
   "source": "https://docs.midnight.network/nodes/error-codes, its Node 2.1.x codes section; codes 141 to 146 and 251 to 254 from the error messages in midnight-ledger-v9 1.0.1, the ledger node 2.1.101 builds with",

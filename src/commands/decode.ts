@@ -139,7 +139,7 @@ function ledgerMapMismatch(options: DecodeOptions, data: ErrorCodesFile, chosen 
   const row = loadSupportMatrix().networks[options.network];
   // A newer ledger of the same major reads with the same map, but its node can still renumber a code: say so.
   if (!noMapForNetwork(options.network)) {
-    if (!row?.ledger || row.ledger === data.ledger) return undefined;
+    if (!row?.ledger || row.ledger === data.ledger || data.alsoCovers?.includes(row.ledger)) return undefined;
     return (
       `Warning: this map is ledger ${data.ledger}'s, and ${options.network} runs ledger ${row.ledger}. ` +
       `Codes usually keep their meaning within a ledger, but check ${data.docUrl} if this one doesn't fit`
