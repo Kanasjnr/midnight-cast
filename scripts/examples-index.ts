@@ -18,12 +18,15 @@ import type { ExampleFile, ExamplesIndex, ExamplesMigration } from "../src/lib/e
 import { fetchGitHub, notice } from "./github.js";
 
 const REPO = "midnightntwrk/midnight-examples";
-export const COMMIT = "c37451a810313bb22015ded286c3718db95cee19";
+export const COMMIT = "1cfc18eb97962dc72cf8d989ed7b3f26d737ac10";
 // The ledger the code at COMMIT targets. Set it with COMMIT: midnight-examples#88 moved the examples to Ledger 9.
 export const LEDGER = "9";
 // The pull request that moved the examples onto LEDGER: a worked migration for each example. Keep it when COMMIT
 // moves within the same ledger, since projects on the ledger before are still behind; change it with LEDGER.
 export const MIGRATION_PR: number | undefined = 88;
+// The Midnight.js major MIGRATION_PR moved the examples to. A project on a later major than that but behind COMMIT,
+// such as Midnight.js 5 once the examples are on 6, has already made the ledger move and isn't pointed at it.
+export const MIGRATION_MIDNIGHT_JS = 5;
 const MAX_EXCERPT_LINES = 24;
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -320,7 +323,7 @@ async function readMigration(pr: number): Promise<ExamplesMigration> {
     const anchor = createHash("sha256").update(path).digest("hex");
     (examples[name] ??= []).push({ path, url: `https://github.com/${REPO}/pull/${pr}/files#diff-${anchor}` });
   }
-  return { pr, url: `https://github.com/${REPO}/pull/${pr}`, examples };
+  return { pr, url: `https://github.com/${REPO}/pull/${pr}`, midnightJs: MIGRATION_MIDNIGHT_JS, examples };
 }
 
 async function main(): Promise<number> {
