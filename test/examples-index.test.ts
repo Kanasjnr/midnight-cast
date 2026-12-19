@@ -36,7 +36,7 @@ describe("Midnight's examples", () => {
       }
     }
     expect(index.ledger).toBe("9");
-    expect(index.toolchain).toMatchObject({ "Compact language (pragma)": "0.28", "@midnight-ntwrk/midnight-js-*": "5.0.1", "wallet SDK": "2.0.1" });
+    expect(index.toolchain).toMatchObject({ "Compact language (pragma)": "0.29", "@midnightntwrk/midnight-js-*": "6.0.0", "@midnight-ntwrk/compact-runtime": "0.22.0", "wallet SDK": "2.0.1" });
   });
 
   it("finds the example that shows a topic, asked in a person's words", () => {

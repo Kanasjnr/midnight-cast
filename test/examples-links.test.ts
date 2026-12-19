@@ -77,17 +77,21 @@ describe("the examples' toolchain against a project", () => {
         "@midnight-ntwrk/midnight-js-contracts": "4.0.0",
         "@midnightntwrk/midnight-js-types": "4.1.1",
         "@midnight-ntwrk/wallet-sdk": "1.0.4",
-        "@midnight-ntwrk/testkit-js": "^5.0.0",
+        "@midnight-ntwrk/testkit-js": "^6.0.0",
+        "@midnightntwrk/compact-runtime": "0.21.0",
       },
     });
+    // The examples name their packages in the @midnightntwrk scope since Midnight.js 6, and compact-runtime in the old
+    // one; a project's packages are matched in either.
     expect(checks.map((c) => [c.label, c.live, c.ok])).toEqual([
       ["midnight-js", "4.0.0, 4.1.1", false],
-      ["testkit-js", "^5.0.0", true],
+      ["testkit-js", "^6.0.0", true],
+      ["compact-runtime", "0.21.0", false],
       ["wallet-sdk", "1.0.4", false],
       ["pragma language_version", ">= 0.16 && <= 0.20", false],
       ["node.js", "^20", false],
     ]);
-    expect(checks[2]!.note).toBe(`the official examples run ${toolchain["wallet SDK"]}`);
+    expect(checks[3]!.note).toBe(`the official examples run ${toolchain["wallet SDK"]}`);
     expect(findPragmas(dir).map((p) => p.constraint)).toEqual([">= 0.16 && <= 0.20"]);
   });
 
@@ -108,7 +112,7 @@ describe("the examples' toolchain against a project", () => {
 
   it("points a project a major version behind at the examples' own move, in the example closest to it", () => {
     const index = loadExamplesIndex();
-    expect(index.migration).toEqual({ pr: 88, url: "https://github.com/midnightntwrk/midnight-examples/pull/88", examples: expect.any(Object) });
+    expect(index.migration).toEqual({ pr: 88, url: "https://github.com/midnightntwrk/midnight-examples/pull/88", midnightJs: 5, examples: expect.any(Object) });
     for (const [name, files] of Object.entries(index.migration!.examples)) {
       for (const file of files) {
         expect(file.path.startsWith(`examples/${name}/`), file.path).toBe(true);
@@ -125,8 +129,10 @@ describe("the examples' toolchain against a project", () => {
     expect(upgrade("other", { "@midnight-ntwrk/midnight-js-contracts": "^4.0.0" })?.example).toBe("hello-world");
     // An example gone upstream since the migration still points its projects at their own changes.
     expect(upgrade("election", { "@midnight-ntwrk/midnight-js-contracts": "4.1.1" }, { "contract/election.compact": "pragma language_version 0.23;\n" })?.example).toBe("election");
-    // Current, or only a patch or minor behind: nothing to migrate.
-    expect(upgrade("current", { "@midnight-ntwrk/midnight-js-contracts": "5.0.0" })).toBeUndefined();
+    // On the Midnight.js #88 moved to, or later: the ledger move is made. A project on 5 is behind the examples' 6, and
+    // the check says so, but #88 isn't the move it needs.
+    expect(upgrade("ledger-9", { "@midnight-ntwrk/midnight-js-contracts": "5.0.1" })).toBeUndefined();
+    expect(upgrade("current", { "@midnightntwrk/midnight-js-contracts": "6.0.0" })).toBeUndefined();
     // Halfway through the move is still behind.
     expect(upgrade("mixed", { "@midnight-ntwrk/midnight-js-contracts": "4.1.1", "@midnight-ntwrk/midnight-js-types": "5.0.0" })?.example).toBe("hello-world");
     expect(upgrade("none", {})).toBeUndefined();
