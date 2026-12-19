@@ -39,7 +39,7 @@ program
   .option("--offline", "Use the bundled support matrix and examples reports; fetch nothing from GitHub (or set MN_OFFLINE=1)")
   .option(
     "--project-id <id>",
-    "Blockfrost project ID for preprod or mainnet, one per network (or set BLOCKFROST_PREPROD_PROJECT_ID or BLOCKFROST_MAINNET_PROJECT_ID)",
+    "Blockfrost project ID for preprod or mainnet, one per network, until Blockfrost closes them on 30 December 2026 and 31 January 2027 (or set BLOCKFROST_PREPROD_PROJECT_ID or BLOCKFROST_MAINNET_PROJECT_ID)",
   );
 
 function commandPath(cmd: Command): string {
@@ -119,9 +119,15 @@ config
     const global = cmd.optsWithGlobals();
     await run(
       async () =>
+        // --rpc, --indexer-http, --indexer-ws and --proof-server are also the program's options, so Commander gives
+        // them to the program when they follow "config init".
         configInitCommand({
           ...opts,
           network: opts.network ?? global.network,
+          rpc: opts.rpc ?? global.rpc,
+          indexerHttp: opts.indexerHttp ?? global.indexerHttp,
+          indexerWs: opts.indexerWs ?? global.indexerWs,
+          proofServer: opts.proofServer ?? global.proofServer,
         }),
       cmd,
     );

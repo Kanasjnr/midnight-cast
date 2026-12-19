@@ -58,6 +58,11 @@ export function configPath(): string {
   return join(base, "midnight-cast", "config.toml");
 }
 
+/** The fallback's RPC WebSocket URL, only while the RPC is still the fallback's: another node has its own. */
+function sameRpcWs(rpc: string | undefined, fallback: { rpc?: string; rpcWs?: string } | undefined): string | undefined {
+  return rpc === undefined || rpc === fallback?.rpc ? fallback?.rpcWs : undefined;
+}
+
 function sectionToEndpoints(
   section: TomlNetworkSection,
   fallback?: NetworkEndpoints,
@@ -66,7 +71,7 @@ function sectionToEndpoints(
     networkId:
       section.network_id ?? fallback?.networkId ?? "unknown",
     rpc: section.rpc ?? fallback?.rpc ?? "",
-    rpcWs: section.rpc_ws ?? fallback?.rpcWs,
+    rpcWs: section.rpc_ws ?? sameRpcWs(section.rpc, fallback),
     indexerHttp: section.indexer_http ?? fallback?.indexerHttp ?? "",
     indexerWs: section.indexer_ws ?? fallback?.indexerWs ?? "",
     proofServer: section.proof_server ?? fallback?.proofServer,
@@ -133,7 +138,7 @@ export function resolveNetwork(
   const merged: NetworkEndpoints = {
     networkId: base.networkId,
     rpc: flags.rpc ?? base.rpc,
-    rpcWs: flags.rpcWs ?? base.rpcWs,
+    rpcWs: flags.rpcWs ?? sameRpcWs(flags.rpc, base),
     indexerHttp: flags.indexerHttp ?? base.indexerHttp,
     indexerWs: flags.indexerWs ?? base.indexerWs,
     proofServer: flags.proofServer ?? base.proofServer,
@@ -227,7 +232,7 @@ export function initConfig(options: {
   const endpoints: NetworkEndpoints = {
     networkId: options.network,
     rpc: options.rpc ?? builtin!.rpc,
-    rpcWs: builtin?.rpcWs,
+    rpcWs: sameRpcWs(options.rpc, builtin),
     indexerHttp: options.indexerHttp ?? builtin!.indexerHttp,
     indexerWs: options.indexerWs ?? builtin!.indexerWs,
     proofServer: options.proofServer ?? builtin?.proofServer,
