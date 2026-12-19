@@ -6,6 +6,7 @@
 - Preprod and mainnet run node 2.1.300 on runtime spec 2001300 (ledger 9.1.0.2), as their nodes report and Midnight's published matrix lists; 0.3.0 reported mainnet's runtime spec as a mismatch. Node 2.1.300 is their minimum. Preview stays on 2.1.101 and 2001100, since its runtime hasn't moved. Every network's project pins move to Compact runtime 0.22.0 and the Midnight.js 6.0.0 indexer data provider
 
 ### Decode
+- The service desk runbooks `decode --raw` links are refreshed to midnightntwrk/servicedesk `2fa9c25`: 138 lookup rows across 18 runbooks, up from 95 across 17. They add the runbook for the browser WASM prover, and rows for AI-written SDK code (missing `midnight-js-` packages, `setNetworkId`, the old npm scope's registries), Compact compile errors such as `contract implements failure`, ZKIR key-generation failures, batched contract deploys and toolchain version mismatches. The service desk narrowed `Cannot find module '@midnight-ntwrk/` to `@midnight-ntwrk/midnight-js-`
 - The Ledger 9 error map follows node 2.1.300, whose code table is the same as node 2.1.101's, and covers ledger 9.1.0.0 too (`alsoCovers`), so neither preprod and mainnet on 9.1.0.2 nor preview on 9.1.0.0 gets a map warning
 - `UnsupportedBlockVersion(2001100)`, the first Ledger 9 runtime, says preprod and mainnet ran it from their fork until moving on, so those blocks are in their history and a tool syncing one needs node 2.1.300; before, `--network mainnet` was told to use node 2.1.101, which can't follow mainnet now
 
