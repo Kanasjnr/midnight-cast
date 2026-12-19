@@ -1,7 +1,7 @@
 import { postJson, readJson } from "../lib/http.js";
 import { sanitizeForOutput } from "../lib/sanitize.js";
 import { blockfrostHttpError, isBlockfrostUrl, takeProjectId } from "../lib/blockfrost.js";
-import { NetworkError, statusKind, transportKind } from "../lib/network-error.js";
+import { NetworkError, orBlockfrostClosed, statusKind, transportKind } from "../lib/network-error.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
@@ -35,16 +35,19 @@ export async function jsonRpc<T>(
       { timeoutMs, attempts, headers: projectId ? { project_id: projectId } : {} },
     );
   } catch (err) {
-    throw new NetworkError("RPC unreachable", transportKind(err), "RPC");
+    throw orBlockfrostClosed(new NetworkError("RPC unreachable", transportKind(err), "RPC"), target);
   }
 
   if (!response.ok) {
-    throw new NetworkError(
-      (isBlockfrostUrl(target) && blockfrostHttpError("RPC", response.status, target)) ||
-        `RPC unreachable (${response.status})`,
-      statusKind(response.status),
-      "RPC",
-      response.status,
+    throw orBlockfrostClosed(
+      new NetworkError(
+        (isBlockfrostUrl(target) && blockfrostHttpError("RPC", response.status, target)) ||
+          `RPC unreachable (${response.status})`,
+        statusKind(response.status),
+        "RPC",
+        response.status,
+      ),
+      target,
     );
   }
 

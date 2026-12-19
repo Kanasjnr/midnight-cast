@@ -4,7 +4,7 @@ import type { NetworkEndpoints } from "../networks.js";
 import { postJson, readJson } from "../lib/http.js";
 import { blockfrostHttpError, isBlockfrostUrl, takeProjectId } from "../lib/blockfrost.js";
 import { inMcpCall } from "../lib/surface.js";
-import { NetworkError, statusKind, transportKind } from "../lib/network-error.js";
+import { NetworkError, orBlockfrostClosed, statusKind, transportKind } from "../lib/network-error.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
@@ -28,16 +28,19 @@ export async function gqlPost<T>(
       { timeoutMs, headers: projectId ? { project_id: projectId } : {} },
     );
   } catch (err) {
-    throw new NetworkError("Indexer unreachable", transportKind(err), "Indexer");
+    throw orBlockfrostClosed(new NetworkError("Indexer unreachable", transportKind(err), "Indexer"), target);
   }
 
   if (!response.ok) {
-    throw new NetworkError(
-      (isBlockfrostUrl(target) && blockfrostHttpError("Indexer", response.status, target)) ||
-        `Indexer unreachable (${response.status})`,
-      statusKind(response.status),
-      "Indexer",
-      response.status,
+    throw orBlockfrostClosed(
+      new NetworkError(
+        (isBlockfrostUrl(target) && blockfrostHttpError("Indexer", response.status, target)) ||
+          `Indexer unreachable (${response.status})`,
+        statusKind(response.status),
+        "Indexer",
+        response.status,
+      ),
+      target,
     );
   }
 
@@ -320,6 +323,10 @@ const wsTimeoutHint = () =>
     : "The indexer WebSocket didn't answer in time. Try again, or point at another endpoint with --indexer-ws.";
 
 export function wsFailure(err: unknown, url?: string): NetworkError {
+  return orBlockfrostClosed(describeWsFailure(err, url), url);
+}
+
+function describeWsFailure(err: unknown, url?: string): NetworkError {
   const event = err as { code?: unknown; reason?: unknown; message?: unknown; error?: { message?: unknown; code?: unknown } };
   if (typeof event?.code === "number") {
     const reason = typeof event.reason === "string" && event.reason ? `: ${event.reason}` : "";

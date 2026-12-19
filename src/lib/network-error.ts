@@ -1,3 +1,4 @@
+import { blockfrostClosedError } from "./blockfrost.js";
 import { inMcpCall } from "./surface.js";
 export type NetworkErrorKind =
   | "dns"
@@ -86,4 +87,10 @@ function hintFor(kind: NetworkErrorKind, service: Service, status: number | unde
     case "invalid_response":
       return `The response wasn't valid JSON. The URL may not be a Midnight ${name}.`;
   }
+}
+
+/** The same failure, told as Blockfrost's shutdown when it came from a network Blockfrost has closed. */
+export function orBlockfrostClosed(error: NetworkError, url: string | undefined): NetworkError {
+  const closed = blockfrostClosedError(error.service, url);
+  return closed ? new NetworkError(closed.message, error.kind, error.service, error.status, closed.hint) : error;
 }
