@@ -274,7 +274,10 @@ const IMAGE_NAMES: Record<string, string> = {
   "midnightntwrk/indexer-standalone": "indexer image (local devnet)",
 };
 
-/** The examples' one toolchain pin, toolchain.json: component → version. A pin it adds keeps its own name. */
+/** An npm entry's name: the README's for those it had, a Midnight.js package of its own under its scope, so versions checks it by itself. */
+const npmName = (name: string) => NPM_NAMES[name] ?? (name.startsWith("midnight-js-") ? `@midnightntwrk/${name}` : name);
+
+/** The examples' one toolchain pin, toolchain.json: component → version. Any other pin it adds keeps its own name. */
 export function readToolchain(json: string): Record<string, string> {
   const file = JSON.parse(json) as Partial<ToolchainFile>;
   if (!file.compact?.compiler || !file.compact.language || !file.node || !file.npm) {
@@ -286,7 +289,7 @@ export function readToolchain(json: string): Record<string, string> {
     ["Compact CLI (compact)", file.compact.cli],
     ["Node.js", file.node],
     ["npm", file.npmCli],
-    ...Object.entries(file.npm).map(([name, version]): [string, string] => [NPM_NAMES[name] ?? name, version]),
+    ...Object.entries(file.npm).map(([name, version]): [string, string] => [npmName(name), version]),
     ...Object.entries(file.images ?? {}).map(([name, version]): [string, string] => [IMAGE_NAMES[name] ?? name, version]),
   ];
   return Object.fromEntries(entries.filter((entry): entry is [string, string] => typeof entry[1] === "string"));

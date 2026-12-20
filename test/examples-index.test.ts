@@ -105,7 +105,7 @@ describe("Midnight's examples", () => {
       compact: { compiler: "0.37.0", language: "0.29", cli: "0.5.3" },
       node: "22",
       npmCli: "11.21.0",
-      npm: { "midnight-js": "6.0.0", "compact-runtime": "0.22.0", "wallet-sdk": "2.0.1", "wallet-sdk-abstractions": "3.0.0" },
+      npm: { "midnight-js": "6.0.0", "midnight-js-network-id": "6.1.0-rc.1", "compact-runtime": "0.22.0", "wallet-sdk": "2.0.1", "wallet-sdk-abstractions": "3.0.0" },
       images: { "midnightntwrk/proof-server": "9.0.2", "midnightntwrk/new-image": "1.0.0" },
       networks: { preview: { node: "https://rpc.preview.midnight.network" } },
     });
@@ -116,6 +116,8 @@ describe("Midnight's examples", () => {
       "Node.js": "22",
       npm: "11.21.0",
       "@midnightntwrk/midnight-js-*": "6.0.0",
+      // A Midnight.js package pinned by itself is named as versions reads such a pin.
+      "@midnightntwrk/midnight-js-network-id": "6.1.0-rc.1",
       "@midnight-ntwrk/compact-runtime": "0.22.0",
       "wallet SDK": "2.0.1",
       "wallet-sdk-abstractions": "3.0.0",
