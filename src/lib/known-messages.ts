@@ -47,7 +47,17 @@ function compactRuntimePin(packages: Record<string, string> | undefined): string
   return name ? packages![name] : undefined;
 }
 
-const COMPACT_LEDGER_9 = /--feature-zkir-v3|\bZKIR 3\.1\b|ContractModuleProvider|ModuleThunk|declaredInterfaces|circuitSignatures|\bledger-v9\b|compact-runtime["']?\s*[:@]?\s*["']?[\^~]?(?:0\.[2-9]\d|[1-9]\d*\.\d+)\./i;
+const COMPACT_HINTS = /--feature-zkir-v3|\bZKIR 3\.1\b|ContractModuleProvider|ModuleThunk|declaredInterfaces|circuitSignatures|\bledger-v9\b/i;
+// A compact-runtime version, such as "^0.21.0", compact-runtime@1.0.2 or 0.20.x, read whole: 3.1. alone isn't one.
+const COMPACT_RUNTIME = /compact-runtime["']?\s*[:@]?\s*["']?[\^~]?(\d+)\.(\d+)\.(?:\d+|[xX*])/gi;
+// Any of them starts the pattern; describe then checks the runtime version numerically.
+const COMPACT_LEDGER_9 = new RegExp(`${COMPACT_HINTS.source}|${COMPACT_RUNTIME.source}`, "i");
+
+/** Whether the text names Compact output or packages for Ledger 9: Compact runtime 0.20 or later, compared as numbers. */
+function namesLedger9Compact(raw: string): boolean {
+  if (COMPACT_HINTS.test(raw)) return true;
+  return [...raw.matchAll(COMPACT_RUNTIME)].some(([, major, minor]) => Number(major) >= 1 || Number(minor) >= 20);
+}
 
 const PATTERNS: Pattern[] = [
   {
@@ -169,7 +179,8 @@ const PATTERNS: Pattern[] = [
   },
   {
     test: COMPACT_LEDGER_9,
-    describe: (_match, network) => {
+    describe: (match, network) => {
+      if (!namesLedger9Compact(match.input ?? "")) return undefined;
       const matrix = loadSupportMatrix().networks;
       const pin = (name: string) => {
         const version = compactRuntimePin(matrix[name]?.packages);
@@ -227,7 +238,7 @@ export function matchKnownMessages(raw: string, network?: string): KnownMessage[
 
 /** Why text that only names Ledger 9 packages isn't an error on a network that runs Ledger 9. */
 export function normalOnNetwork(raw: string, network?: string): string | undefined {
-  if (!network || !COMPACT_LEDGER_9.test(raw)) return undefined;
+  if (!network || !namesLedger9Compact(raw)) return undefined;
   const ledger = loadSupportMatrix().networks[network]?.ledger;
   const major = ledgerMajor(ledger);
   if (major === undefined || major < 9) return undefined;

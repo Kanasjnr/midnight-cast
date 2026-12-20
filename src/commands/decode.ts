@@ -1,6 +1,6 @@
 import { describeLinks, examplesForLedgerCode, examplesLedgerNote, resolveLinks } from "../lib/example-links.js";
 import { matchRunbooks, type RunbookMatch } from "../lib/runbooks.js";
-import { runs } from "../lib/network-names.js";
+import { publicNetworks, runs } from "../lib/network-names.js";
 import { findCodesInText, findLedgerByName, knowsLedger, lastPart, ledgerMapFor, ledgerMaps, noMapForNetwork, type ErrorCodesFile } from "../lib/error-maps.js";
 import { loadDataJson } from "../lib/data-path.js";
 import {
@@ -192,9 +192,9 @@ function ledgerMapMeta(options: DecodeOptions, data: ErrorCodesFile, chosen = fa
   }
 
   if (data.ledger) {
-    const networks = Object.entries(loadSupportMatrix().networks)
-      .filter(([name, row]) => coversLedger(data, row.ledger) && name !== "local")
-      .map(([name]) => name);
+    // The public networks, as the known messages count them, so an override's own network appears in neither.
+    const matrix = loadSupportMatrix().networks;
+    const networks = publicNetworks(matrix).filter((name) => coversLedger(data, matrix[name]?.ledger));
     const on = networks.length ? `the ledger ${runs(networks)}` : "no public network's ledger";
     return `Map:    ledger ${data.ledger} (${on}; updated ${data.updated}; pass --network to check yours)`;
   }

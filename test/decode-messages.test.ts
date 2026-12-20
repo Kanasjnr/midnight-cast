@@ -160,6 +160,12 @@ describe("decode --raw recognises messages from current tooling", () => {
     expect(decodeRaw('"@midnight-ntwrk/compact-runtime": "0.16.0"').ok).toBe(false);
     expect(decodeRaw("compact-runtime 0.16.0").ok).toBe(false);
     expect(decodeRaw('"@midnight-ntwrk/compact-runtime": "0.20.x"').decodings).toEqual([expect.objectContaining({ id: "compact-ledger-9" })]);
+    // Versions are compared as numbers, and read whole.
+    expect(decodeRaw('"@midnight-ntwrk/compact-runtime": "0.100.0"').decodings).toEqual([expect.objectContaining({ id: "compact-ledger-9" })]);
+    expect(decodeRaw("compact-runtime: 3.1.").ok).toBe(false);
+    expect(decodeRaw('"@midnight-ntwrk/compact-runtime": "0.16.0", then "@midnight-ntwrk/compact-runtime": "0.22.0"').decodings).toEqual([
+      expect.objectContaining({ id: "compact-ledger-9" }),
+    ]);
   });
 
   it("gives each network its own version when they differ", () =>
