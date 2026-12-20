@@ -5,19 +5,21 @@
   "toolchain": {
     "Compact language (pragma)": "0.29",
     "Compact compiler (setup-compact-action)": "0.37.0",
+    "Compact CLI (compact)": "0.5.3",
+    "Node.js": "22",
+    "npm": "11.21.0",
     "@midnightntwrk/midnight-js-*": "6.0.0",
     "@midnightntwrk/testkit-js": "6.0.0",
     "@midnight-ntwrk/compact-runtime": "0.22.0",
     "wallet SDK": "2.0.1",
-    "Node.js": "22",
-    "npm": "11.21.0",
+    "wallet-sdk-abstractions": "3.0.0",
+    "wallet-sdk-address-format": "4.0.1",
+    "@midnightntwrk/dapp-connector-api": "4.1.0",
     "Vitest": "5.1.2",
     "Vite": "6.4.6",
-    "Compact CLI (compact)": "0.5.3",
-    "@midnightntwrk/dapp-connector-api": "4.1.0",
     "proof server image": "9.0.2",
-    "node image (local devnet)": "2.1.101",
-    "indexer image (local devnet)": "4.4.101"
+    "indexer image (local devnet)": "4.4.101",
+    "node image (local devnet)": "2.1.101"
   },
   "migration": {
     "pr": 88,
