@@ -19,6 +19,7 @@
 - `UnsupportedBlockVersion(2001100)`, the first Ledger 9 runtime, says preprod and mainnet ran it from their fork until moving on, so those blocks are in their history and a tool syncing one needs node 2.1.300; before, `--network mainnet` was told to use node 2.1.101, which can't follow mainnet now
 
 ### Examples
+- The toolchain the examples are tested against, which `versions` compares a project with and `examples --json` shows, is read from midnight-examples' `toolchain.json`, its one toolchain pin, in place of the table in its README. The entries keep the names they had, and the pins only `toolchain.json` lists, `wallet-sdk-abstractions` and `wallet-sdk-address-format`, appear under their own names. The live check's notice that the examples moved on compares `toolchain.json` too. Midnight's support matrix stays the source for what each network runs
 - Midnight's examples are re-pinned to midnight-examples `1cfc18e`, on Compact 0.37.0, Midnight.js 6.0.0 in the `@midnightntwrk` scope, Compact runtime 0.22.0 and wallet SDK 2.0.1, so `versions` and the support matrix ask a project for the same Midnight.js. The examples' pins are read in either npm scope, and Compact runtime is now checked against them
 - The upgrade pointer to midnight-examples#88, the Ledger 9 migration, shows only for a project below Midnight.js 5, the major that pull request moved to; a project on 5 is told it's behind the examples' 6 without being sent to a migration it has already made
 
