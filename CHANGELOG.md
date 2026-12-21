@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (21 December 2026)
+
+A patch release for Blockfrost's shutdown and the networks' move to node 2.1.300. Blockfrost closes Midnight Preprod on 30 December 2026 and Midnight Mainnet on 31 January 2027, and serves midnight-cast's built-in endpoints for both. midnight-cast now gives those dates instead of sending people to create a project. Once a network has closed, it says so, and `config init` takes any other endpoints you have without a project ID. The live checks run through CI's own endpoints, and a network Blockfrost has closed is reported as unchecked rather than failing. Preprod and mainnet are on runtime 2001300 and ledger 9.1.0.2. The service desk runbooks are refreshed, and the examples' toolchain is read from midnight-examples' `toolchain.json`. Nothing breaks: the JSON stays at `schemaVersion` 2.
 
 ### Blockfrost is closing
 - Blockfrost is shutting down: it has taken no new accounts since 1 December 2026, and closes Midnight Preprod on 30 December 2026 and Midnight Mainnet on 31 January 2027. midnight-cast no longer tells anyone to create a Blockfrost project. Where it asked for a project ID (the missing-ID error, `config init`, `config show`, the CLI and MCP help, the agent guide, the plugin's options and the MCP Registry entry), it now gives those dates, says an existing ID works until then, and shows how to point midnight-cast at another provider's endpoints or a node and indexer of your own, which need no project ID
