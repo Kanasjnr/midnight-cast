@@ -164,6 +164,40 @@ function requestKind(key: string): string {
     .replace(/\b\d+\b/g, "#");
 }
 
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+const contractActionTypes = new Set<unknown>(["ContractDeploy", "ContractCall", "ContractUpdate"]);
+
+function comparisonBodies(key: string, recorded: unknown, live: unknown): [unknown, unknown] {
+  if (!key.startsWith("indexer query ContractLookup(")) return [recorded, live];
+  const before = asRecord(recorded);
+  const after = asRecord(live);
+  const beforeData = asRecord(before?.data);
+  const afterData = asRecord(after?.data);
+  const beforeAction = asRecord(beforeData?.contractAction);
+  const afterAction = asRecord(afterData?.contractAction);
+  if (
+    !beforeAction || !afterAction ||
+    beforeAction.__typename === afterAction.__typename ||
+    !contractActionTypes.has(beforeAction.__typename) || !contractActionTypes.has(afterAction.__typename)
+  ) return [recorded, live];
+
+  // ContractLookup selects these two fields only for ContractCall. Compare all the
+  // other fields across variants, and keep the full comparison within a variant.
+  const shared = (action: Record<string, unknown>) => {
+    const { entryPoint: _entryPoint, deploy: _deploy, ...common } = action;
+    return common;
+  };
+  return [
+    { ...before, data: { ...beforeData, contractAction: shared(beforeAction) } },
+    { ...after, data: { ...afterData, contractAction: shared(afterAction) } },
+  ];
+}
+
 export function compareShapes(recorded: Exchange[], live: Exchange[]): ShapeComparison {
   const liveByKey = new Map(live.map((e) => [requestKind(e.key), e]));
   const recordedKeys = new Set(recorded.map((e) => requestKind(e.key)));
@@ -177,8 +211,9 @@ export function compareShapes(recorded: Exchange[], live: Exchange[]): ShapeComp
       const change = after.status >= 500 ? "unavailable" : "status";
       drift.push({ key: before.key, change, recorded: String(before.status), live: String(after.status) });
     } else {
-      const a = shapeOf(parsedBody(before));
-      const b = shapeOf(parsedBody(after));
+      const [recordedBody, liveBody] = comparisonBodies(before.key, parsedBody(before), parsedBody(after));
+      const a = shapeOf(recordedBody);
+      const b = shapeOf(liveBody);
       const paths: string[] = [];
       if (compatible(a, b, "", paths)) {
         unverified.push(...paths.map((path) => `${before.key.slice(0, 60)}: ${path}`));
