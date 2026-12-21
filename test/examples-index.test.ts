@@ -99,12 +99,32 @@ describe("Midnight's examples", () => {
     expect(() => locate(source, "export circuit ad")).toThrow("not found");
   });
 
-  it("reads the pinned toolchain table from the README, and only that table", () => {
-    const readme =
-      "## Pinned toolchain\n\n| Component | Version |\n|---|---|\n| Compact language (`pragma`) | `0.23` |\n| Node.js | `22` (see `.nvmrc`) |\n\n" +
-      "## Environment\n\n| MIDNIGHT_NETWORK | `preprod` |\n";
-    expect(readToolchain(readme)).toEqual({ "Compact language (pragma)": "0.23", "Node.js": "22" });
-    expect(() => readToolchain("# No table here\n")).toThrow("Pinned toolchain");
+  it("reads toolchain.json under the names the README's table gave, and keeps a new pin's own name", () => {
+    const json = JSON.stringify({
+      $comment: "the one toolchain pin",
+      compact: { compiler: "0.37.0", language: "0.29", cli: "0.5.3" },
+      node: "22",
+      npmCli: "11.21.0",
+      npm: { "midnight-js": "6.0.0", "midnight-js-network-id": "6.1.0-rc.1", "compact-runtime": "0.22.0", "wallet-sdk": "2.0.1", "wallet-sdk-abstractions": "3.0.0" },
+      images: { "midnightntwrk/proof-server": "9.0.2", "midnightntwrk/new-image": "1.0.0" },
+      networks: { preview: { node: "https://rpc.preview.midnight.network" } },
+    });
+    expect(readToolchain(json)).toEqual({
+      "Compact language (pragma)": "0.29",
+      "Compact compiler (setup-compact-action)": "0.37.0",
+      "Compact CLI (compact)": "0.5.3",
+      "Node.js": "22",
+      npm: "11.21.0",
+      "@midnightntwrk/midnight-js-*": "6.0.0",
+      // A Midnight.js package pinned by itself is named as versions reads such a pin.
+      "@midnightntwrk/midnight-js-network-id": "6.1.0-rc.1",
+      "@midnight-ntwrk/compact-runtime": "0.22.0",
+      "wallet SDK": "2.0.1",
+      "wallet-sdk-abstractions": "3.0.0",
+      "proof server image": "9.0.2",
+      "midnightntwrk/new-image": "1.0.0",
+    });
+    expect(() => readToolchain(JSON.stringify({ node: "22" }))).toThrow("toolchain.json has no");
   });
 
   it("lists every example without a topic, and answers a topic with matches, as valid envelopes", () => {
