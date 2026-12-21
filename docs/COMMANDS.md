@@ -31,7 +31,7 @@ Available on every command:
 | `--indexer-http <url>` | Override indexer GraphQL HTTP URL |
 | `--indexer-ws <url>` | Override indexer WebSocket URL |
 | `--proof-server <url>` | Override proof server URL (ping / health) |
-| `--project-id <id>` | Blockfrost project ID for mainnet |
+| `--project-id <id>` | Blockfrost project ID for preprod or mainnet, until Blockfrost closes them |
 | `--offline` | `versions`, `matrix` and `health` use the bundled support matrix and examples-report summaries instead of fetching from GitHub |
 
 Environment: `MN_NETWORK` sets the default network (same as `--network`). `BLOCKFROST_PREPROD_PROJECT_ID` and `BLOCKFROST_MAINNET_PROJECT_ID` supply each network's Blockfrost project ID when its config section has none, and `BLOCKFROST_PROJECT_ID` is the fallback for any Blockfrost network; `--project-id` overrides them all. `MN_OFFLINE=1` is the same as `--offline`.
@@ -131,13 +131,13 @@ Sync:
 
 Versions:
   Matrix:          Midnight's published matrix (cached 13m ago)
-  node: OK (expected >=2.1.101, live 2.1.101)
-  runtimeSpec: OK (expected 2001100, live 2001100)
+  node: OK (expected >=2.1.300, live 2.1.300)
+  runtimeSpec: OK (expected 2001300, live 2001300)
   indexer-api: OK (expected v4, live v4)
-  protocolVersion: OK (expected 2001100, live 2001100)
+  protocolVersion: OK (expected 2001300, live 2001300)
   proof-server: OK (expected 9.0.2, live 9.0.2)
 
-Midnight's examples: not verified for this network: no examples report for node 2.1.101 yet (cached 13m ago).
+Midnight's examples: not verified for this network: no examples report for node 2.1.300 yet (cached 13m ago).
 ```
 
 When Midnight's examples have published a report for the node a network runs, that line gives their result instead, for example on preprod's node 1.0.400: "Midnight's examples: 202 passed, 1 failed on node 1.0.400 (preprod, 30 Sep 2026)", with their verdict and a link to the report.
@@ -285,10 +285,10 @@ Example output:
 
 ```text
 Checks:
-  node: expected=>=2.1.101 live=2.1.101 → OK (recommended 2.1.101)
-  runtimeSpec: expected=2001100 live=2001100 → OK (node runtime spec_version vs matrix)
+  node: expected=>=2.1.300 live=2.1.300 → OK (recommended 2.1.300)
+  runtimeSpec: expected=2001300 live=2001300 → OK (node runtime spec_version vs matrix)
   indexer-api: expected=v4 live=v4 → OK (from configured indexer URL path)
-  protocolVersion: expected=2001100 live=2001100 → OK (RPC specVersion vs indexer latest block)
+  protocolVersion: expected=2001300 live=2001300 → OK (RPC specVersion vs indexer latest block)
   proof-server: expected=9.0.2 live=9.0.2 → OK (GET /version on configured proof server URL)
 
 Summary: live stack matches matrix checks ✓
@@ -625,11 +625,11 @@ midnight-cast examples "verify a signature in a circuit" --json
 Example output (cut short):
 
 ```text
-Midnight's examples for "dust sponsorship" (midnightntwrk/midnight-examples at c37451a, Ledger 9, pinned to Compact language 0.28, Compact compiler 0.36.1, @midnight-ntwrk/midnight-js-* 5.0.1)
+Midnight's examples for "dust sponsorship" (midnightntwrk/midnight-examples at 1cfc18e, Ledger 9, pinned to Compact language 0.29, Compact compiler 0.37.0, @midnightntwrk/midnight-js-* 6.0.0)
 
 private-party: Private on-chain data, access control, and DUST sponsorship: one wallet pays the fees for another's transaction
   Having a sponsor wallet pay the DUST fee and submit: examples/private-party/src/sponsor.ts:97-116
-    https://github.com/midnightntwrk/midnight-examples/blob/c37451a…/examples/private-party/src/sponsor.ts#L97-L116
+    https://github.com/midnightntwrk/midnight-examples/blob/1cfc18e…/examples/private-party/src/sponsor.ts#L97-L116
 
     export async function sponsorAndSubmit(
     …
@@ -746,7 +746,7 @@ Built-in proof server URLs: `https://proof-server.<network>.midnight.network` (`
 
 ### Preprod, mainnet and Blockfrost
 
-Midnight retired its hosted RPC and indexer for mainnet on 30 September 2026 and for preprod on 9 October 2026, and Blockfrost serves both now. Preview is still hosted by Midnight and needs nothing. Every preprod or mainnet request needs a project ID from a Blockfrost project for that network: a **Midnight Preprod** project for preprod, a **Midnight Mainnet** project (its ID starts with `nightmainnet`) for mainnet. A project ID for one network is rejected on the other.
+Midnight retired its hosted RPC and indexer for mainnet on 30 September 2026 and for preprod on 9 October 2026, and midnight-cast's built-in endpoints for both are Blockfrost's. Preview is still hosted by Midnight and needs nothing. Blockfrost is [shutting down](https://blog.blockfrost.io/blockfrost-is-shutting-down/): it has taken no new accounts since 1 December 2026, and closes Midnight Preprod on 30 December 2026 and Midnight Mainnet on 31 January 2027. Until a network closes, an existing project ID works as below; without one, or after, use other endpoints, as in [Other endpoints](#other-endpoints-for-preprod-and-mainnet). Every preprod or mainnet request needs a project ID from a Blockfrost project for that network: a **Midnight Preprod** project for preprod, a **Midnight Mainnet** project (its ID starts with `nightmainnet`) for mainnet. A project ID for one network is rejected on the other.
 
 For each network, midnight-cast takes the first of `--project-id`, the network's config section (as `blockfrost_project_id`, or as `project_id` in its URLs), `BLOCKFROST_PREPROD_PROJECT_ID` or `BLOCKFROST_MAINNET_PROJECT_ID`, and `BLOCKFROST_PROJECT_ID`, the fallback for any Blockfrost network. A fallback ID whose prefix names another network, such as a `nightmainnet` ID on preprod, isn't sent:
 
@@ -767,6 +767,19 @@ blockfrost_project_id = "<your Midnight Preprod project ID>"
 blockfrost_project_id = "nightmainnet..."
 ```
 
-Without a project ID, preprod and mainnet commands stop before making any request and say how to get one. midnight-cast sends the ID in Blockfrost's `project_id` header and never prints it: `config show` reports which flag, file or variable it came from, and every output is scrubbed of it. A `403` from Blockfrost means the ID is missing, invalid, or for another network, and the message names the project the network needs. A config file that still points at `rpc.<network>.midnight.network` or `indexer.<network>.midnight.network` for preprod or mainnet gets a warning on stderr, and `decode --raw` recognises the retired hosts and the preprod indexer's `410 ENDPOINT_DECOMMISSIONED` answer. Run `midnight-cast config init --network <network>` to switch a config to Blockfrost.
+Without a project ID, preprod and mainnet commands stop before making any request and say how to get one. midnight-cast sends the ID in Blockfrost's `project_id` header and never prints it: `config show` reports which flag, file or variable it came from, and every output is scrubbed of it. A `403` from Blockfrost means the ID is missing, invalid, or for another network, and the message names the project the network needs. A config file that still points at `rpc.<network>.midnight.network` or `indexer.<network>.midnight.network` for preprod or mainnet gets a warning on stderr, and `decode --raw` recognises the retired hosts and the preprod indexer's `410 ENDPOINT_DECOMMISSIONED` answer. While a command uses Blockfrost's endpoints, it warns when Blockfrost closes that network, and `config show` says how to switch. Once a network has closed, any failure from its Blockfrost endpoints, whether a refused connection, a missing host or an HTTP error, is reported as the shutdown, with the same advice.
+
+#### Other endpoints for preprod and mainnet
+
+Another provider's endpoints, or a node and indexer of your own ([RPC node](https://docs.midnight.network/nodes/rpc-node), [indexer](https://docs.midnight.network/nodes/run-an-indexer)), need no project ID. Write them into the config once:
+
+```bash
+midnight-cast config init --network preprod \
+  --rpc <node RPC URL> \
+  --indexer-http <indexer GraphQL URL> \
+  --indexer-ws <indexer WebSocket URL>
+```
+
+or pass `--rpc`, `--indexer-http` and `--indexer-ws` to a single command. The MCP server reads the same config file, so restart it after `config init`.
 
 Override any endpoint in config or with flags. See [Midnight network docs](https://docs.midnight.network/relnotes/network).

@@ -18,12 +18,15 @@ import type { ExampleFile, ExamplesIndex, ExamplesMigration } from "../src/lib/e
 import { fetchGitHub, notice } from "./github.js";
 
 const REPO = "midnightntwrk/midnight-examples";
-export const COMMIT = "c37451a810313bb22015ded286c3718db95cee19";
+export const COMMIT = "1cfc18eb97962dc72cf8d989ed7b3f26d737ac10";
 // The ledger the code at COMMIT targets. Set it with COMMIT: midnight-examples#88 moved the examples to Ledger 9.
 export const LEDGER = "9";
 // The pull request that moved the examples onto LEDGER: a worked migration for each example. Keep it when COMMIT
 // moves within the same ledger, since projects on the ledger before are still behind; change it with LEDGER.
 export const MIGRATION_PR: number | undefined = 88;
+// The Midnight.js major MIGRATION_PR moved the examples to. A project on a later major than that but behind COMMIT,
+// such as Midnight.js 5 once the examples are on 6, has already made the ledger move and isn't pointed at it.
+export const MIGRATION_MIDNIGHT_JS = 5;
 const MAX_EXCERPT_LINES = 24;
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -245,20 +248,55 @@ function excerpt(source: string, [start, end]: [number, number]): string {
   return lines.length <= MAX_EXCERPT_LINES ? lines.join("\n") : [...lines.slice(0, MAX_EXCERPT_LINES), "  // …"].join("\n");
 }
 
-/** The pinned toolchain table in the repository's README: component → version. */
-export function readToolchain(readme: string): Record<string, string> {
-  const at = readme.indexOf("## Pinned toolchain");
-  if (at === -1) throw new Error("the README has no \"## Pinned toolchain\" section");
-  const rest = readme.slice(at + 3);
-  const next = rest.search(/^## /m);
-  const section = next === -1 ? rest : rest.slice(0, next);
-  return Object.fromEntries(
-    [...section.matchAll(/^\| ([^|]+?) \| `([^`]+)`[^|]*\|$/gm)].map((m) => [m[1]!.replace(/`/g, "").trim(), m[2]!]),
-  );
+interface ToolchainFile {
+  compact: { compiler: string; language: string; cli?: string };
+  node: string;
+  npmCli?: string;
+  npm: Record<string, string>;
+  images?: Record<string, string>;
+}
+
+// toolchain.json's entries, under the names the README's table gave them, which `examples --json` and `versions`
+// have always shown. Midnight.js, testkit-js and dapp-connector-api are published under @midnightntwrk, and
+// compact-runtime under @midnight-ntwrk, as toolchain.json's own comment says.
+const NPM_NAMES: Record<string, string> = {
+  "midnight-js": "@midnightntwrk/midnight-js-*",
+  "testkit-js": "@midnightntwrk/testkit-js",
+  "compact-runtime": "@midnight-ntwrk/compact-runtime",
+  "wallet-sdk": "wallet SDK",
+  "dapp-connector-api": "@midnightntwrk/dapp-connector-api",
+  vitest: "Vitest",
+  vite: "Vite",
+};
+const IMAGE_NAMES: Record<string, string> = {
+  "midnightntwrk/proof-server": "proof server image",
+  "midnightntwrk/midnight-node": "node image (local devnet)",
+  "midnightntwrk/indexer-standalone": "indexer image (local devnet)",
+};
+
+/** An npm entry's name: the README's for those it had, a Midnight.js package of its own under its scope, so versions checks it by itself. */
+const npmName = (name: string) => NPM_NAMES[name] ?? (name.startsWith("midnight-js-") ? `@midnightntwrk/${name}` : name);
+
+/** The examples' one toolchain pin, toolchain.json: component → version. Any other pin it adds keeps its own name. */
+export function readToolchain(json: string): Record<string, string> {
+  const file = JSON.parse(json) as Partial<ToolchainFile>;
+  if (!file.compact?.compiler || !file.compact.language || !file.node || !file.npm) {
+    throw new Error("toolchain.json has no compact.compiler, compact.language, node or npm");
+  }
+  const entries: Array<[string, string | undefined]> = [
+    ["Compact language (pragma)", file.compact.language],
+    ["Compact compiler (setup-compact-action)", file.compact.compiler],
+    ["Compact CLI (compact)", file.compact.cli],
+    ["Node.js", file.node],
+    ["npm", file.npmCli],
+    ...Object.entries(file.npm).map(([name, version]): [string, string] => [npmName(name), version]),
+    ...Object.entries(file.images ?? {}).map(([name, version]): [string, string] => [IMAGE_NAMES[name] ?? name, version]),
+  ];
+  return Object.fromEntries(entries.filter((entry): entry is [string, string] => typeof entry[1] === "string"));
 }
 
 export async function buildIndex(): Promise<ExamplesIndex> {
-  const readme = await fetchGitHub(raw("README.md"));
+  const toolchain = readToolchain(await fetchGitHub(raw("toolchain.json")));
   const sources = new Map<string, string>();
   const examples = [];
   for (const example of EXAMPLES) {
@@ -292,7 +330,7 @@ export async function buildIndex(): Promise<ExamplesIndex> {
     });
   }
   const migration = MIGRATION_PR === undefined ? undefined : await readMigration(MIGRATION_PR);
-  return { repo: REPO, commit: COMMIT, ledger: LEDGER, toolchain: readToolchain(readme), ...(migration ? { migration } : {}), examples };
+  return { repo: REPO, commit: COMMIT, ledger: LEDGER, toolchain, ...(migration ? { migration } : {}), examples };
 }
 
 /**
@@ -320,7 +358,7 @@ async function readMigration(pr: number): Promise<ExamplesMigration> {
     const anchor = createHash("sha256").update(path).digest("hex");
     (examples[name] ??= []).push({ path, url: `https://github.com/${REPO}/pull/${pr}/files#diff-${anchor}` });
   }
-  return { pr, url: `https://github.com/${REPO}/pull/${pr}`, examples };
+  return { pr, url: `https://github.com/${REPO}/pull/${pr}`, midnightJs: MIGRATION_MIDNIGHT_JS, examples };
 }
 
 async function main(): Promise<number> {
@@ -347,7 +385,7 @@ async function main(): Promise<number> {
   try {
     const head = (JSON.parse(await fetchGitHub(`https://api.github.com/repos/${REPO}/commits/main`)) as { sha: string }).sha;
     if (head !== COMMIT) {
-      const toolchain = readToolchain(await fetchGitHub(`https://raw.githubusercontent.com/${REPO}/${head}/README.md`));
+      const toolchain = readToolchain(await fetchGitHub(`https://raw.githubusercontent.com/${REPO}/${head}/toolchain.json`));
       const keys = [...new Set([...Object.keys(index.toolchain), ...Object.keys(toolchain)])];
       const changed = keys
         .filter((k) => index.toolchain[k] !== toolchain[k])

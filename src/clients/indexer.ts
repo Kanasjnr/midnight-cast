@@ -4,7 +4,7 @@ import type { NetworkEndpoints } from "../networks.js";
 import { postJson, readJson } from "../lib/http.js";
 import { blockfrostHttpError, isBlockfrostUrl, takeProjectId } from "../lib/blockfrost.js";
 import { inMcpCall } from "../lib/surface.js";
-import { NetworkError, statusKind, transportKind } from "../lib/network-error.js";
+import { NetworkError, orBlockfrostClosed, statusKind, transportKind } from "../lib/network-error.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
@@ -28,29 +28,34 @@ export async function gqlPost<T>(
       { timeoutMs, headers: projectId ? { project_id: projectId } : {} },
     );
   } catch (err) {
-    throw new NetworkError("Indexer unreachable", transportKind(err), "Indexer");
+    throw orBlockfrostClosed(new NetworkError("Indexer unreachable", transportKind(err), "Indexer"), target);
   }
 
   if (!response.ok) {
-    throw new NetworkError(
-      (isBlockfrostUrl(target) && blockfrostHttpError("Indexer", response.status, target)) ||
-        `Indexer unreachable (${response.status})`,
-      statusKind(response.status),
-      "Indexer",
-      response.status,
+    throw orBlockfrostClosed(
+      new NetworkError(
+        (isBlockfrostUrl(target) && blockfrostHttpError("Indexer", response.status, target)) ||
+          `Indexer unreachable (${response.status})`,
+        statusKind(response.status),
+        "Indexer",
+        response.status,
+      ),
+      target,
     );
   }
 
-  const body = await readJson<GqlResponse<T>>(response, "Indexer");
+  // A closed Blockfrost network may still answer, with a page that isn't GraphQL.
+  const body = await readJson<GqlResponse<T>>(response, "Indexer").catch((err: unknown) => {
+    throw err instanceof NetworkError ? orBlockfrostClosed(err, target) : err;
+  });
   if (body.errors?.length) {
-    throw new NetworkError(
-      `Indexer rejected the query: ${body.errors.map((e) => e.message).join("; ")}`,
-      "graphql_error",
-      "Indexer",
+    throw orBlockfrostClosed(
+      new NetworkError(`Indexer rejected the query: ${body.errors.map((e) => e.message).join("; ")}`, "graphql_error", "Indexer"),
+      target,
     );
   }
   if (!body.data) {
-    throw new NetworkError("Indexer unreachable (no data)", "invalid_response", "Indexer");
+    throw orBlockfrostClosed(new NetworkError("Indexer unreachable (no data)", "invalid_response", "Indexer"), target);
   }
   return body.data;
 }
@@ -193,7 +198,7 @@ export async function subscribeDustEvents(
           reject(
             lastFailure
               ? wsFailure(lastFailure, endpoints.indexerWs)
-              : subscriptionTimeout(everConnected, options.targetId !== undefined),
+              : orBlockfrostClosed(subscriptionTimeout(everConnected, options.targetId !== undefined), endpoints.indexerWs),
           );
         } else {
           resolve(events);
@@ -320,6 +325,10 @@ const wsTimeoutHint = () =>
     : "The indexer WebSocket didn't answer in time. Try again, or point at another endpoint with --indexer-ws.";
 
 export function wsFailure(err: unknown, url?: string): NetworkError {
+  return orBlockfrostClosed(describeWsFailure(err, url), url);
+}
+
+function describeWsFailure(err: unknown, url?: string): NetworkError {
   const event = err as { code?: unknown; reason?: unknown; message?: unknown; error?: { message?: unknown; code?: unknown } };
   if (typeof event?.code === "number") {
     const reason = typeof event.reason === "string" && event.reason ? `: ${event.reason}` : "";
@@ -456,7 +465,7 @@ export async function unshieldedHoldings(
     const timer = setTimeout(() => {
       // Nothing at all is a failure; part of the history is a partial answer.
       if (highest === undefined && transactions === 0) {
-        finish(lastFailure ? wsFailure(lastFailure, endpoints.indexerWs) : subscriptionTimeout(connected, false));
+        finish(lastFailure ? wsFailure(lastFailure, endpoints.indexerWs) : orBlockfrostClosed(subscriptionTimeout(connected, false), endpoints.indexerWs));
       } else finish({ complete: false });
     }, timeoutMs);
     if (signal?.aborted) return finish(new Error("Cancelled"));

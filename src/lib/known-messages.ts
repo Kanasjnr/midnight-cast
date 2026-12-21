@@ -1,7 +1,7 @@
-import { RETIRED, RETIRED_HOSTS, blockfrostProject, networkTitle as title } from "./blockfrost.js";
+import { RETIRED, RETIRED_HOSTS, blockfrostShutdownSummary, networkTitle as title } from "./blockfrost.js";
 import type { NextStep } from "../output.js";
 import { loadSupportMatrix } from "./versions.js";
-import { FORKED_IN_PLACE, LEDGER_8_LAST_SPEC, PUBLIC_NETWORKS, ledgerMajor, names, publicNetworks, runs } from "./network-names.js";
+import { FORKED_IN_PLACE, LEDGER_8_LAST_SPEC, LEDGER_9_FIRST_SPEC, PUBLIC_NETWORKS, ledgerMajor, names, publicNetworks, runs } from "./network-names.js";
 
 export interface KnownMessage {
   id: string;
@@ -47,7 +47,17 @@ function compactRuntimePin(packages: Record<string, string> | undefined): string
   return name ? packages![name] : undefined;
 }
 
-const COMPACT_LEDGER_9 = /--feature-zkir-v3|\bZKIR 3\.1\b|ContractModuleProvider|ModuleThunk|declaredInterfaces|circuitSignatures|\bledger-v9\b|compact-runtime["']?\s*[:@]?\s*["']?[\^~]?(?:0\.[2-9]\d|[1-9]\d*\.\d+)\./i;
+const COMPACT_HINTS = /--feature-zkir-v3|\bZKIR 3\.1\b|ContractModuleProvider|ModuleThunk|declaredInterfaces|circuitSignatures|\bledger-v9\b/i;
+// A compact-runtime version, such as "^0.21.0", compact-runtime@1.0.2 or 0.20.x, read whole: 3.1. alone isn't one.
+const COMPACT_RUNTIME = /compact-runtime["']?\s*[:@]?\s*["']?[\^~]?(\d+)\.(\d+)\.(?:\d+|[xX*])/gi;
+// Any of them starts the pattern; describe then checks the runtime version numerically.
+const COMPACT_LEDGER_9 = new RegExp(`${COMPACT_HINTS.source}|${COMPACT_RUNTIME.source}`, "i");
+
+/** Whether the text names Compact output or packages for Ledger 9: Compact runtime 0.20 or later, compared as numbers. */
+function namesLedger9Compact(raw: string): boolean {
+  if (COMPACT_HINTS.test(raw)) return true;
+  return [...raw.matchAll(COMPACT_RUNTIME)].some(([, major, minor]) => Number(major) >= 1 || Number(minor) >= 20);
+}
 
 const PATTERNS: Pattern[] = [
   {
@@ -79,6 +89,24 @@ const PATTERNS: Pattern[] = [
           fix: upgradeAdvice(component, history, versionOf, "now") ?? "Upgrade it to the release the network runs now.",
         };
       }
+      // The first Ledger 9 runtime is also in the history of every network that has since moved past it, such as
+      // mainnet on 2001300: a tool syncing one of those needs the release it runs now, not the one that ran this.
+      const movedPast =
+        spec === LEDGER_9_FIRST_SPEC ? publicNetworks(matrix).filter((name) => (matrix[name]?.runtimeSpec ?? 0) > spec) : [];
+      const pastHere = network !== undefined && movedPast.includes(network);
+      if (pastHere || (!network && movedPast.length)) {
+        const history = pastHere ? [network!] : movedPast;
+        const still = pastHere ? [] : on;
+        return {
+          ...base,
+          description:
+            `The ${reader} doesn't know runtime spec_version ${spec}, ${still.length ? `which ${runs(still)}, and ` : "which "}` +
+            `${names(history)} ran from ${history.length > 1 ? "their" : "its"} Ledger 9 fork until moving to a later runtime. Those blocks are still in ` +
+            `${history.length > 1 ? "each of those chains' history" : "the chain's history"}, so ${fromIndexer ? "an indexer" : "a node or toolkit"} syncing ` +
+            `${history.length > 1 ? "one of them" : "it"} from genesis reads them and needs a release that knows both runtimes.`,
+          fix: upgradeAdvice(component, [...still, ...history], versionOf, "now") ?? "Upgrade it to the release the network runs now.",
+        };
+      }
       const advice = upgradeAdvice(component, on, versionOf);
       return {
         ...base,
@@ -95,8 +123,8 @@ const PATTERNS: Pattern[] = [
       id: "blockfrost-missing-token",
       name: "Blockfrost: missing project token",
       description: "Blockfrost served the request but no project ID was sent with it.",
-      fix: "Send the Blockfrost project ID with every request: as the project_id header over HTTP, or the project_id URL parameter for WebSockets. Each network needs its own. midnight-cast itself reads it from --project-id, the network's config section, BLOCKFROST_<NETWORK>_PROJECT_ID (such as BLOCKFROST_PREPROD_PROJECT_ID) or BLOCKFROST_PROJECT_ID.",
-      next: [{ command: "midnight-cast config show --network <network>", reason: "See whether a project ID is configured and where it comes from" }],
+      fix: `Send the Blockfrost project ID with every request: as the project_id header over HTTP, or the project_id URL parameter for WebSockets. Each network needs its own. midnight-cast itself reads it from --project-id, the network's config section, BLOCKFROST_<NETWORK>_PROJECT_ID (such as BLOCKFROST_PREPROD_PROJECT_ID) or BLOCKFROST_PROJECT_ID. ${blockfrostShutdownSummary()} Without a project ID, or once a network closes, use another provider's endpoints or a node and indexer of your own.`,
+      next: [{ command: "midnight-cast config show --network <network>", reason: "See whether a project ID is configured, and how to switch away from Blockfrost" }],
     }),
   },
   {
@@ -105,8 +133,8 @@ const PATTERNS: Pattern[] = [
       id: "blockfrost-invalid-token",
       name: "Blockfrost: invalid project token",
       description: "Blockfrost rejected the project ID: it is wrong, revoked, or for a different network.",
-      fix: 'Use a project ID created for the same network: a Midnight Preprod project for preprod, a Midnight Mainnet one (its ID starts with "nightmainnet") for mainnet. Copy it again from the Blockfrost dashboard.',
-      next: [{ command: "midnight-cast config show --network <network>", reason: "See which project ID is used and where it comes from" }],
+      fix: `Use a project ID created for the same network: a Midnight Preprod project for preprod, a Midnight Mainnet one (its ID starts with "nightmainnet") for mainnet. Copy it again from the Blockfrost dashboard. ${blockfrostShutdownSummary()} Once a network closes, no project ID works for it: use another provider's endpoints or a node and indexer of your own.`,
+      next: [{ command: "midnight-cast config show --network <network>", reason: "See which project ID is used, and how to switch away from Blockfrost" }],
     }),
   },
   {
@@ -114,13 +142,17 @@ const PATTERNS: Pattern[] = [
     test: new RegExp([...RETIRED_HOSTS].map((host) => `\\b${host.replaceAll(".", "\\.")}\\b`).join("|"), "i"),
     describe: (match) => {
       const { network, date } = RETIRED[match[0].toLowerCase()]!;
-      const project = blockfrostProject(network);
       return {
         id: "retired-midnight-host",
         name: `Retired ${network} endpoint`,
-        description: `rpc.${network}.midnight.network and indexer.${network}.midnight.network were retired on ${date}. The ${network} RPC and indexer are now served by Blockfrost.`,
-        fix: `Point the app and tools at Blockfrost's ${network} endpoints with a ${project} project ID.`,
-        next: [{ command: `midnight-cast config init --network ${network}`, reason: `Write a config with the Blockfrost ${network} endpoints` }],
+        description: `rpc.${network}.midnight.network and indexer.${network}.midnight.network were retired on ${date}. Blockfrost served the ${network} RPC and indexer after them. ${blockfrostShutdownSummary()}`,
+        fix: `Point the app and tools at another provider's ${network} endpoints, or at a node and indexer of your own.`,
+        next: [
+          {
+            command: `midnight-cast config init --network ${network} --rpc <node RPC URL> --indexer-http <indexer GraphQL URL> --indexer-ws <indexer WebSocket URL>`,
+            reason: `Write a config with the ${network} endpoints you use`,
+          },
+        ],
       };
     },
   },
@@ -147,7 +179,8 @@ const PATTERNS: Pattern[] = [
   },
   {
     test: COMPACT_LEDGER_9,
-    describe: (_match, network) => {
+    describe: (match, network) => {
+      if (!namesLedger9Compact(match.input ?? "")) return undefined;
       const matrix = loadSupportMatrix().networks;
       const pin = (name: string) => {
         const version = compactRuntimePin(matrix[name]?.packages);
@@ -205,7 +238,7 @@ export function matchKnownMessages(raw: string, network?: string): KnownMessage[
 
 /** Why text that only names Ledger 9 packages isn't an error on a network that runs Ledger 9. */
 export function normalOnNetwork(raw: string, network?: string): string | undefined {
-  if (!network || !COMPACT_LEDGER_9.test(raw)) return undefined;
+  if (!network || !namesLedger9Compact(raw)) return undefined;
   const ledger = loadSupportMatrix().networks[network]?.ledger;
   const major = ledgerMajor(ledger);
   if (major === undefined || major < 9) return undefined;

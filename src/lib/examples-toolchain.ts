@@ -139,17 +139,21 @@ export function examplesToolchainChecks(
   const checks: Array<VersionCheck | undefined> = [];
   // A midnight-js package the examples pin on its own, such as midnight-js-network-id at an rc, is checked
   // against that pin, and the rest against midnight-js-*.
+  // The examples name packages in either npm scope: @midnight-ntwrk/… before Midnight.js 6, @midnightntwrk/… since.
+  const pinOf = (base: string) => toolchain[`@midnight-ntwrk/${base}`] ?? toolchain[`@midnightntwrk/${base}`];
   const pinnedJs = Object.entries(toolchain)
-    .map(([key, version]) => [/^@midnight-ntwrk\/(midnight-js-[a-z-]+)$/.exec(key)?.[1], version] as const)
+    .map(([key, version]) => [/^@midnight-?ntwrk\/(midnight-js-[a-z-]+)$/.exec(key)?.[1], version] as const)
     .filter((entry): entry is readonly [string, string] => entry[0] !== undefined);
-  const js = toolchain["@midnight-ntwrk/midnight-js-*"];
+  const js = pinOf("midnight-js-*");
   if (js) {
     const own = new Set(pinnedJs.map(([base]) => base));
     checks.push(packageCheck("midnight-js", js, specsOf((b) => b.startsWith("midnight-js-") && !own.has(b))));
   }
   for (const [base, version] of pinnedJs) checks.push(packageCheck(base, version, specsOf((b) => b === base)));
-  const testkit = toolchain["@midnight-ntwrk/testkit-js"];
+  const testkit = pinOf("testkit-js");
   if (testkit) checks.push(packageCheck("testkit-js", testkit, specsOf((b) => b === "testkit-js")));
+  const compactRuntime = pinOf("compact-runtime");
+  if (compactRuntime) checks.push(packageCheck("compact-runtime", compactRuntime, specsOf((b) => b === "compact-runtime")));
   const wallet = toolchain["wallet SDK"];
   if (wallet) checks.push(packageCheck("wallet-sdk", wallet, specsOf((b) => b === "wallet-sdk")));
 
@@ -210,10 +214,11 @@ export function examplesUpgrade(
   if (!migration) return undefined;
   const behind = checks.some((check) => {
     if (check.ok || !check.label.startsWith("midnight-js")) return false;
-    const major = Number(check.expected.split(".")[0]);
-    // Any spec a major behind, including a project halfway through the move. A spec that admits the examples'
-    // version, such as ^4.0.0 || ^5.0.0, can't fail the check, so it never gets here.
-    return check.live.split(", ").some((spec) => belowMajor(spec, major));
+    const major = migration.midnightJs ?? Number(check.expected.split(".")[0]);
+    // Any spec below the major the migration moved to, including a project halfway through the move. A spec that
+    // also admits that major, such as ^4.0.0 || ^5.0.0 once the examples are past it, has made the move.
+    const admitsMajor = (spec: string) => satisfies(spec, `${major}.0.0`) === true || satisfies(spec, `${major}.999.999`) === true;
+    return check.live.split(", ").some((spec) => belowMajor(spec, major) && !admitsMajor(spec));
   });
   if (!behind) return undefined;
   const contracts = new Set(compactFiles.map((f) => basename(f.file)));

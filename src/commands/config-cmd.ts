@@ -8,7 +8,18 @@ import {
   type ResolveFlags,
 } from "../config.js";
 import { BUILTIN_NETWORKS, NETWORK_NAMES } from "../networks.js";
-import { blockfrostNetwork, blockfrostProject, isBlockfrostUrl, networkProjectIdEnv, projectIdSources, usesBlockfrost } from "../lib/blockfrost.js";
+import {
+  blockfrostClosed,
+  blockfrostClosingNote,
+  blockfrostNetwork,
+  blockfrostParts,
+  blockfrostProject,
+  networkProjectIdEnv,
+  otherEndpointsAdvice,
+  projectIdSources,
+  servedNetwork,
+  usesBlockfrost,
+} from "../lib/blockfrost.js";
 import type { EmitResult, GlobalOptions } from "../output.js";
 import { fail, success } from "../output.js";
 
@@ -44,18 +55,28 @@ export async function configInitCommand(opts: {
       indexerWs: opts.indexerWs,
       proofServer: opts.proofServer,
     });
-    const needsToken =
-      isBlockfrostUrl(BUILTIN_NETWORKS[network]?.rpc) &&
-      !opts.rpc &&
-      !loadConfigFile().networks?.[network]?.blockfrost_project_id;
+    const builtin = BUILTIN_NETWORKS[network];
+    const written = {
+      rpc: opts.rpc ?? builtin?.rpc,
+      indexerHttp: opts.indexerHttp ?? builtin?.indexerHttp,
+      indexerWs: opts.indexerWs ?? builtin?.indexerWs,
+    };
+    // Any endpoint left on Blockfrost, such as the indexer WebSocket when only --rpc and --indexer-http were given.
+    const parts = blockfrostParts(written);
+    const served = servedNetwork(written, network);
+    const needsToken = parts.length > 0 && !loadConfigFile().networks?.[network]?.blockfrost_project_id;
+    const which = parts.length === 2 && parts[0] === "RPC" && parts[1] === "indexer" ? "" : ` (its ${parts.join(" and ")})`;
     return success({
       message: `Wrote config to ${path}`,
       network,
       ...(needsToken
         ? {
             next:
-              `${network} is served by Blockfrost: set ${networkProjectIdEnv(network)}=<your ${blockfrostProject(blockfrostNetwork(BUILTIN_NETWORKS[network]?.rpc) ?? network)} project ID> ` +
-              `(or add blockfrost_project_id under [networks.${network}] in ${path})`,
+              `${network} is served by Blockfrost${which}. ${blockfrostClosingNote(served)} ${otherEndpointsAdvice(network)} ` +
+              (blockfrostClosed(served)
+                ? ""
+                : `Until then, an existing ${blockfrostProject(served)} project ID works: set ${networkProjectIdEnv(network)}=<project ID> ` +
+                  `(or add blockfrost_project_id under [networks.${network}] in ${path})`),
           }
         : {}),
     });
@@ -86,6 +107,9 @@ export function configShowCommand(
         : usesBlockfrost(resolved)
           ? { blockfrostProjectId: `not set (read from ${projectIdSources(resolved.network, blockfrostNetwork(resolved.rpc) ?? blockfrostNetwork(resolved.indexerHttp) ?? resolved.network)})` }
           : {}),
+      ...(usesBlockfrost(resolved)
+        ? { blockfrost: `${blockfrostClosingNote(servedNetwork(resolved, resolved.network))} ${otherEndpointsAdvice(resolved.network)}` }
+        : {}),
       builtin: BUILTIN_NETWORKS[resolved.network] !== undefined,
     };
 

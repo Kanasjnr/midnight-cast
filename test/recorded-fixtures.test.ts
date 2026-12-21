@@ -187,6 +187,33 @@ describe("fixture shapes", () => {
     expect(compareShapes(before, after).drift).toEqual([]);
   });
 
+  describe("contract action variants", () => {
+    const key = "indexer query ContractLookup($address: HexEncoded!) { contractAction(address: $address) { __typename address state transaction { hash } unshieldedBalances { amount } ... on ContractCall { entryPoint deploy { transaction { hash } } } } } {}";
+    const common = { address: "a", state: "b", transaction: { hash: "c" }, unshieldedBalances: [{ amount: "1" }] };
+    const deploy = { ...common, __typename: "ContractDeploy" };
+    const call = { ...common, __typename: "ContractCall", entryPoint: "increment", deploy: { transaction: { hash: "d" } } };
+    const response = (action: unknown, request = key) => exchange(request, { data: { contractAction: action } });
+
+    it("does not report drift when the latest action changes between known variants", () => {
+      expect(compareShapes([response(deploy)], [response(call)]).drift).toEqual([]);
+      expect(compareShapes([response(call)], [response({ ...deploy, __typename: "ContractUpdate" })]).drift).toEqual([]);
+    });
+
+    it("still checks the shared fields across different variants", () => {
+      expect(compareShapes([response(deploy)], [response({ ...call, transaction: { hash: 1 } })]).drift[0]?.change).toBe("shape");
+    });
+
+    it("still checks the variant-specific fields when both actions are calls", () => {
+      expect(compareShapes([response(call)], [response({ ...call, entryPoint: 1 })]).drift[0]?.change).toBe("shape");
+    });
+
+    it("does not apply this exception to other queries or unknown action variants", () => {
+      const other = key.replace("ContractLookup", "Other");
+      expect(compareShapes([response(deploy, other)], [response(call, other)]).drift[0]?.change).toBe("shape");
+      expect(compareShapes([response(deploy)], [response({ ...call, __typename: "FutureAction" })]).drift[0]?.change).toBe("shape");
+    });
+  });
+
   it("report requests that are no longer made, new ones, and outages separately", () => {
     const { drift } = compareShapes([exchange("rpc a []", {})], [exchange("rpc b []", {})]);
     expect(drift.map((d) => d.change)).toEqual(["missing", "new"]);

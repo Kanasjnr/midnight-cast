@@ -8,13 +8,13 @@
     "url": "https://github.com/Kanasjnr/midnight-cast",
     "source": "github"
   },
-  "version": "0.3.0",
+  "version": "0.3.1",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "midnight-cast",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "transport": {
         "type": "stdio"
       },
@@ -27,13 +27,13 @@
       "environmentVariables": [
         {
           "name": "BLOCKFROST_PREPROD_PROJECT_ID",
-          "description": "Blockfrost project ID for a Midnight Preprod project, needed only to query preprod. It is never shown to the model.",
+          "description": "Blockfrost project ID for a Midnight Preprod project, needed only to query preprod through Blockfrost, which closes it on 30 December 2026. It is never shown to the model.",
           "isRequired": false,
           "isSecret": true
         },
         {
           "name": "BLOCKFROST_MAINNET_PROJECT_ID",
-          "description": "Blockfrost project ID for a Midnight Mainnet project, needed only to query mainnet. It is never shown to the model.",
+          "description": "Blockfrost project ID for a Midnight Mainnet project, needed only to query mainnet through Blockfrost, which closes it on 31 January 2027. It is never shown to the model.",
           "isRequired": false,
           "isSecret": true
         },

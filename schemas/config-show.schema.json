@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/Kanasjnr/midnight-cast/v0.3.0/schemas/config-show.schema.json",
+  "$id": "https://raw.githubusercontent.com/Kanasjnr/midnight-cast/v0.3.1/schemas/config-show.schema.json",
   "title": "config show data",
   "type": "object",
   "required": [
@@ -40,6 +40,14 @@
     },
     "builtin": {
       "type": "boolean"
+    },
+    "blockfrostProjectId": {
+      "type": "string",
+      "description": "For a network on Blockfrost: whether a project ID is set and where it comes from, or where it is read from. The ID itself is never shown"
+    },
+    "blockfrost": {
+      "type": "string",
+      "description": "For a network on Blockfrost: where Blockfrost's shutdown stands for it, and how to point midnight-cast at other endpoints"
     }
   }
 }

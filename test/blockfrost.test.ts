@@ -19,6 +19,12 @@ import { jsonRpc } from "../src/clients/rpc.js";
 import { gqlPost } from "../src/clients/indexer.js";
 import { detectIndexerApi } from "../src/lib/versions.js";
 
+/** Sets the date the code sees, leaving timers real. */
+function setDate(date: Date) {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(date);
+}
+
 const TOKEN = "nightmainnetTESTabcdefgh12345678";
 const configDir = join(tmpdir(), `midnight-cast-blockfrost-${process.pid}`);
 const previousXdg = process.env.XDG_CONFIG_HOME;
@@ -32,6 +38,8 @@ function writeConfig(toml: string) {
 }
 
 beforeEach(() => {
+  // The project-ID guidance holds until Blockfrost closes a network; test/blockfrost-shutdown.test.ts covers after.
+  setDate(new Date("2026-12-19T12:00:00Z"));
   mkdirSync(configDir, { recursive: true });
   process.env.XDG_CONFIG_HOME = configDir;
   previousIds = Object.fromEntries(projectIdEnvs().map((name) => [name, process.env[name]]));
@@ -40,6 +48,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   if (previousXdg === undefined) delete process.env.XDG_CONFIG_HOME;
   else process.env.XDG_CONFIG_HOME = previousXdg;
   for (const name of projectIdEnvs()) delete process.env[name];
@@ -331,7 +340,9 @@ describe("CLI output never shows the token", () => {
   it("a missing token fails with guidance and no request", async () => {
     const { output, code } = await runCli(["health", "mainnet"], { BLOCKFROST_PROJECT_ID: "" });
     expect(code).toBe(1);
-    expect(output).toContain("need a project token");
+    // A separate process runs on the real clock, so this holds before and after Blockfrost closes mainnet.
+    expect(output).toContain("Blockfrost");
+    expect(output).toContain("midnight-cast config init --network mainnet --rpc <node RPC URL>");
   });
 
   it("a request error to a Blockfrost URL doesn't leak the token", async () => {

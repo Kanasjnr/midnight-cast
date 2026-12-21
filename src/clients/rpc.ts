@@ -1,7 +1,7 @@
 import { postJson, readJson } from "../lib/http.js";
 import { sanitizeForOutput } from "../lib/sanitize.js";
 import { blockfrostHttpError, isBlockfrostUrl, takeProjectId } from "../lib/blockfrost.js";
-import { NetworkError, statusKind, transportKind } from "../lib/network-error.js";
+import { NetworkError, orBlockfrostClosed, statusKind, transportKind } from "../lib/network-error.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
@@ -35,25 +35,31 @@ export async function jsonRpc<T>(
       { timeoutMs, attempts, headers: projectId ? { project_id: projectId } : {} },
     );
   } catch (err) {
-    throw new NetworkError("RPC unreachable", transportKind(err), "RPC");
+    throw orBlockfrostClosed(new NetworkError("RPC unreachable", transportKind(err), "RPC"), target);
   }
 
   if (!response.ok) {
-    throw new NetworkError(
-      (isBlockfrostUrl(target) && blockfrostHttpError("RPC", response.status, target)) ||
-        `RPC unreachable (${response.status})`,
-      statusKind(response.status),
-      "RPC",
-      response.status,
+    throw orBlockfrostClosed(
+      new NetworkError(
+        (isBlockfrostUrl(target) && blockfrostHttpError("RPC", response.status, target)) ||
+          `RPC unreachable (${response.status})`,
+        statusKind(response.status),
+        "RPC",
+        response.status,
+      ),
+      target,
     );
   }
 
-  const body = await readJson<JsonRpcResponse<T>>(response, "RPC");
+  // A closed Blockfrost network may still answer, with a page that isn't JSON-RPC.
+  const body = await readJson<JsonRpcResponse<T>>(response, "RPC").catch((err: unknown) => {
+    throw err instanceof NetworkError ? orBlockfrostClosed(err, target) : err;
+  });
   if (body.error) {
-    throw new NetworkError(`RPC error: ${sanitizeForOutput(body.error.message)}`, "rpc_error", "RPC");
+    throw orBlockfrostClosed(new NetworkError(`RPC error: ${sanitizeForOutput(body.error.message)}`, "rpc_error", "RPC"), target);
   }
   if (body.result === undefined) {
-    throw new NetworkError("RPC unreachable (empty result)", "invalid_response", "RPC");
+    throw orBlockfrostClosed(new NetworkError("RPC unreachable (empty result)", "invalid_response", "RPC"), target);
   }
   return body.result;
 }

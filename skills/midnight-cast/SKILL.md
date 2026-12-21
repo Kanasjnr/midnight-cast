@@ -2,7 +2,7 @@
 name: midnight-cast
 description: Diagnose Midnight blockchain problems with the read-only midnight-cast CLI. Decodes Midnight errors (1010 rejections, Custom(N) ledger codes, pallet and JSON-RPC errors, toolkit and Blockfrost messages), checks network health and versions on preview, preprod and mainnet, and looks up transactions, contracts, DUST registration and DUST events. Use when a Midnight error, transaction, contract or network is involved.
 license: Apache-2.0
-compatibility: Needs Node.js 20 or later and network access; preprod and mainnet each need a Blockfrost project ID.
+compatibility: Needs Node.js 20 or later and network access; preprod and mainnet each need a Blockfrost project ID until Blockfrost closes them, or other endpoints.
 ---
 
 # midnight-cast
@@ -21,4 +21,4 @@ midnight-cast is a read-only CLI for the Midnight networks (preview, preprod, ma
 6. Writing Midnight code: `midnight-cast examples "<what it should do>" --json` returns the official examples that show it (midnightntwrk/midnight-examples, compiled and tested in CI), with file paths, line ranges, pinned links and the code. Start from those rather than from memory.
 7. Background on a topic: `midnight-cast explain dust|1010|versions|transcript|sync` (`sync` for a wallet that seems stuck syncing). `midnight-cast explain --json` lists every command, option, exit code and error kind.
 
-Preprod and mainnet go through Blockfrost, with a project ID per network: set `BLOCKFROST_PREPROD_PROJECT_ID` to a Midnight Preprod project ID and `BLOCKFROST_MAINNET_PROJECT_ID` to a Midnight Mainnet one. Preview needs none. midnight-cast never prints them.
+Preprod and mainnet go through Blockfrost by default, with a project ID per network: set `BLOCKFROST_PREPROD_PROJECT_ID` to a Midnight Preprod project ID and `BLOCKFROST_MAINNET_PROJECT_ID` to a Midnight Mainnet one. Preview needs none. midnight-cast never prints them. Blockfrost is shutting down: it takes no new accounts, and closes Midnight Preprod on 30 December 2026 and Midnight Mainnet on 31 January 2027. Without a project ID, or after those dates, point midnight-cast at another provider's endpoints or a node and indexer of your own: `midnight-cast config init --network <network> --rpc <node RPC URL> --indexer-http <indexer GraphQL URL> --indexer-ws <indexer WebSocket URL>`, which needs no project ID.

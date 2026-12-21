@@ -18,6 +18,8 @@ export interface ServiceResult {
   latencyMs: number;
   detail?: string;
   errorKind?: string;
+  /** The failure's hint, for the command's own error; not shown per service. */
+  hint?: string;
   version?: string;
 }
 
@@ -194,6 +196,7 @@ export async function pingCommand(
       ? {
           error: `Required services unreachable: ${failed.map((r) => r.service).join(", ")}`,
           ...(failed[0]?.errorKind ? { errorKind: failed[0].errorKind } : {}),
+          ...(failed.find((r) => r.hint)?.hint ? { hint: failed.find((r) => r.hint)!.hint } : {}),
           next: checkEndpoints(endpoints.network, flags),
         }
       : {}),
@@ -213,9 +216,9 @@ export async function pingCommand(
   };
 }
 
-function failure(err: unknown, fallback: string): Pick<ServiceResult, "detail" | "errorKind"> {
+function failure(err: unknown, fallback: string): Pick<ServiceResult, "detail" | "errorKind" | "hint"> {
   return {
     detail: err instanceof Error ? err.message : fallback,
-    ...(err instanceof NetworkError ? { errorKind: err.kind } : {}),
+    ...(err instanceof NetworkError ? { errorKind: err.kind, ...(err.hint ? { hint: err.hint } : {}) } : {}),
   };
 }

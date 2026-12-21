@@ -79,7 +79,7 @@ describe("cli positional network", () => {
       data: { network: string; ledger: string };
     };
     expect(parsed.data.network).toBe("preview");
-    expect(parsed.data.ledger).toBe("9.1.0.0");
+    expect(parsed.data.ledger).toBe("9.1.0.2");
   });
 
   it("rpc accepts network when params omitted", async () => {

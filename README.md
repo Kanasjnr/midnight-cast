@@ -10,7 +10,7 @@ npx midnight-cast@latest health preview
 # or: npm i -g midnight-cast@latest && midnight-cast health preview
 ```
 
-Preview needs nothing else. Preprod and mainnet go through Blockfrost and need a free project ID for each; see [Quick start](#quick-start).
+Preview needs nothing else. Preprod and mainnet go through Blockfrost by default, which is shutting down; see [Quick start](#quick-start) for using an existing project ID or other endpoints.
 
 ```bash
 midnight-cast health preview
@@ -113,10 +113,10 @@ Example output:
 
 ```text
 Checks:
-  node: expected=>=2.1.101 live=2.1.101 → OK (recommended 2.1.101)
-  runtimeSpec: expected=2001100 live=2001100 → OK (node runtime spec_version vs matrix)
+  node: expected=>=2.1.300 live=2.1.300 → OK (recommended 2.1.300)
+  runtimeSpec: expected=2001300 live=2001300 → OK (node runtime spec_version vs matrix)
   indexer-api: expected=v4 live=v4 → OK (from configured indexer URL path)
-  protocolVersion: expected=2001100 live=2001100 → OK (RPC specVersion vs indexer latest block)
+  protocolVersion: expected=2001300 live=2001300 → OK (RPC specVersion vs indexer latest block)
   proof-server: expected=9.0.2 live=9.0.2 → OK (GET /version on configured proof server URL)
 
 Summary: live stack matches matrix checks ✓
@@ -134,12 +134,21 @@ midnight-cast examples "dust sponsorship"
 
 **Networks:** `preview`, `preprod`, `mainnet`, `local` — use `--network` or `MN_NETWORK`.
 
-**Preprod and mainnet** go through Blockfrost, since Midnight retired its hosted preprod and mainnet endpoints (mainnet on 30 September 2026, preprod on 9 October). Blockfrost project IDs are per network: create a free **Midnight Preprod** project, a **Midnight Mainnet** one, or both, on [blockfrost.io](https://blockfrost.io), then:
+**Preprod and mainnet** go through Blockfrost by default, since Midnight retired its hosted preprod and mainnet endpoints (mainnet on 30 September 2026, preprod on 9 October). Blockfrost is [shutting down](https://blog.blockfrost.io/blockfrost-is-shutting-down/): it has taken no new accounts since 1 December 2026, and closes Midnight Preprod on 30 December 2026 and Midnight Mainnet on 31 January 2027. Until then, an existing project ID per network still works, a **Midnight Preprod** one and a **Midnight Mainnet** one:
 
 ```bash
 export BLOCKFROST_PREPROD_PROJECT_ID=<your Midnight Preprod project ID>
 export BLOCKFROST_MAINNET_PROJECT_ID=nightmainnet...
 npx midnight-cast health preprod
+```
+
+Without one, or after those dates, point midnight-cast at another provider's endpoints or at a node and indexer of your own ([RPC node](https://docs.midnight.network/nodes/rpc-node), [indexer](https://docs.midnight.network/nodes/run-an-indexer)). They need no project ID:
+
+```bash
+midnight-cast config init --network preprod \
+  --rpc <node RPC URL> \
+  --indexer-http <indexer GraphQL URL> \
+  --indexer-ws <indexer WebSocket URL>
 ```
 
 Preview is still hosted by Midnight and needs no project ID. The project IDs are never printed. See [docs/COMMANDS.md](docs/COMMANDS.md#preprod-mainnet-and-blockfrost).
