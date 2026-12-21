@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { healthCommand } from "../src/commands/health.js";
+import { liveOn } from "./live-networks.js";
 
-const integration = process.env.INTEGRATION === "1";
+const integration = liveOn("preprod");
 
 describe.skipIf(!integration)("healthCommand", () => {
   it(

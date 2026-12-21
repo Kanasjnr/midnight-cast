@@ -3,9 +3,13 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { join } from "node:path";
 import { parseEnvelope } from "./schema.js";
+import { liveEndpoints } from "../scripts/live-endpoints.js";
+import { liveOn } from "./live-networks.js";
 
 const execFileAsync = promisify(execFile);
-const enabled = process.env.INTEGRATION === "1" && Boolean(process.env.BLOCKFROST_MAINNET_PROJECT_ID || process.env.BLOCKFROST_PROJECT_ID);
+// Through other mainnet endpoints, or through Blockfrost with a project ID until Blockfrost closes mainnet.
+const enabled =
+  liveOn("mainnet") && Boolean(liveEndpoints("mainnet") || process.env.BLOCKFROST_MAINNET_PROJECT_ID || process.env.BLOCKFROST_PROJECT_ID);
 const cli = join(process.cwd(), "dist", "cli.js");
 
 async function runMn(
@@ -26,7 +30,7 @@ async function runMn(
   }
 }
 
-describe.skipIf(!enabled)("smoke (live mainnet via Blockfrost)", () => {
+describe.skipIf(!enabled)("smoke (live mainnet)", () => {
   it("midnight-cast ping mainnet", async () => {
     const { code, stdout } = await runMn(["ping", "mainnet", "--json"]);
     expect(code).toBe(0);

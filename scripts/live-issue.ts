@@ -51,13 +51,19 @@ export function findIssue(issues: IssueSummary[], network: string): IssueSummary
   return issues.find((i) => i.title === title);
 }
 
+/** What a run can report: a check's status, or unchecked for a network CI can no longer reach. */
+export type IssueStatus = Status | "unchecked";
+
 export function planIssueAction(
   network: string,
-  status: Status,
+  status: IssueStatus,
   fingerprint: string,
   existing: IssueSummary | undefined,
   { hasServiceDesk = false, now = new Date() }: { hasServiceDesk?: boolean; now?: Date } = {},
 ): IssueAction {
+  if (status === "unchecked") {
+    return existing ? { type: "close", number: existing.number } : { type: "none", reason: "not checked and no open issue" };
+  }
   if (status === "clean") {
     if (!existing) return { type: "none", reason: "clean and no open issue" };
     const lastSeen = lastSeenOf(existing.body);
@@ -153,8 +159,8 @@ async function main(): Promise<number> {
   const [network, status, fingerprint, reportPath] = process.argv.slice(2);
   const token = process.env.GITHUB_TOKEN;
   const repo = process.env.GITHUB_REPOSITORY;
-  if (!network || !status || !fingerprint || !reportPath || !["clean", "drift", "degraded", "outage"].includes(status)) {
-    console.error("usage: tsx scripts/live-issue.ts <network> <clean|drift|degraded|outage> <fingerprint> <report.md>");
+  if (!network || !status || !fingerprint || !reportPath || !["clean", "drift", "degraded", "outage", "unchecked"].includes(status)) {
+    console.error("usage: tsx scripts/live-issue.ts <network> <clean|drift|degraded|outage|unchecked> <fingerprint> <report.md>");
     return 2;
   }
   if (!token || !repo) {
@@ -169,7 +175,7 @@ async function main(): Promise<number> {
   if (existsSync(resultPath)) {
     report = withIssueHistory(report, JSON.parse(readFileSync(resultPath, "utf8")) as CheckResult, existing?.body);
   }
-  const action = planIssueAction(network, status as Status, fingerprint, existing, { hasServiceDesk: report.includes(START) });
+  const action = planIssueAction(network, status as IssueStatus, fingerprint, existing, { hasServiceDesk: report.includes(START) });
   const degraded = status === "degraded";
   const body = issueBody(network, report, status as Status);
   const runUrl = process.env.GITHUB_RUN_ID
@@ -206,7 +212,10 @@ async function main(): Promise<number> {
       break;
     case "close":
       await gh.request("POST", `/issues/${action.number}/comments`, {
-        body: `All checks for **${network}** are clean as of ${runUrl}. Closing.`,
+        body:
+          status === "unchecked"
+            ? `**${network}** is no longer checked as of ${runUrl}, so there's nothing for this issue to track. Closing.\n\n${report.trim()}`
+            : `All checks for **${network}** are clean as of ${runUrl}. Closing.`,
       });
       await gh.request("PATCH", `/issues/${action.number}`, { state: "closed", state_reason: "completed" });
       console.log(`closed #${action.number}`);

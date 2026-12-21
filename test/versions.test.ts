@@ -16,6 +16,7 @@ import {
   compareVersions,
   nodeSatisfies,
 } from "../src/lib/versions.js";
+import { liveOn } from "./live-networks.js";
 
 describe("versions helpers", () => {
   it("parses node version from system_version", () => {
@@ -253,7 +254,7 @@ describe("minimum node and runtime spec", () => {
   });
 });
 
-const integration = process.env.INTEGRATION === "1";
+const integration = liveOn("preprod");
 
 describe.skipIf(!integration)("fetchLiveVersions", () => {
   // Matrix drift is tracked by .github/workflows/live.yml; assert invariants only.

@@ -1,0 +1,109 @@
+name: Network endpoints
+description: >
+  Sets up how midnight-cast reaches preprod or mainnet in CI. With the network's
+  own endpoints (the LIVE_<NETWORK>_RPC, LIVE_<NETWORK>_INDEXER_HTTP and
+  LIVE_<NETWORK>_INDEXER_WS secrets) it writes them into the CLI's config and
+  exports them, masked, for the fixture recorder and the live tests; they need
+  no project ID. Otherwise it exports BLOCKFROST_<NETWORK>_PROJECT_ID so
+  midnight-cast goes through Blockfrost, the way users configure it, and
+  reports configured=false when the token is empty (the network is skipped,
+  not passed), or fails if `required` is true. Once Blockfrost has closed the
+  network, it requires neither, and reports configured=true so the checks run
+  and report the network as unchecked, which doesn't block a release. Needs
+  the repository's dependencies installed.
+
+inputs:
+  network:
+    description: preprod or mainnet
+    required: true
+  project-id:
+    description: The network's Blockfrost project ID (a Midnight Preprod or Midnight Mainnet project)
+    required: false
+    default: ""
+  rpc:
+    description: The network's node RPC URL, from LIVE_<NETWORK>_RPC
+    required: false
+    default: ""
+  indexer-http:
+    description: The network's indexer GraphQL URL, from LIVE_<NETWORK>_INDEXER_HTTP
+    required: false
+    default: ""
+  indexer-ws:
+    description: The network's indexer WebSocket URL, from LIVE_<NETWORK>_INDEXER_WS
+    required: false
+    default: ""
+  required:
+    description: >
+      'true' to fail when the network has neither its own endpoints nor a token.
+      Used where the network must be checked (pull requests and pushes), so a
+      required check can't pass without it.
+    required: false
+    default: "false"
+
+outputs:
+  configured:
+    description: "'true' when the network's own endpoints or its project ID were set up, or Blockfrost has closed it (the checks report it as unchecked)"
+    value: ${{ steps.write.outputs.configured }}
+
+runs:
+  using: composite
+  steps:
+    - id: write
+      shell: bash
+      env:
+        NETWORK: ${{ inputs.network }}
+        PROJECT_ID: ${{ inputs.project-id }}
+        RPC: ${{ inputs.rpc }}
+        INDEXER_HTTP: ${{ inputs.indexer-http }}
+        INDEXER_WS: ${{ inputs.indexer-ws }}
+        REQUIRED: ${{ inputs.required }}
+      run: |
+        upper="$(echo "$NETWORK" | tr '[:lower:]' '[:upper:]')"
+        for value in "$RPC" "$INDEXER_HTTP" "$INDEXER_WS"; do
+          if [ -n "$value" ]; then echo "::add-mask::$value"; fi
+        done
+        if [ -n "$RPC$INDEXER_HTTP$INDEXER_WS" ]; then
+          if [ -z "$RPC" ] || [ -z "$INDEXER_HTTP" ] || [ -z "$INDEXER_WS" ]; then
+            echo "::error title=$NETWORK endpoints incomplete::Set all three of LIVE_${upper}_RPC, LIVE_${upper}_INDEXER_HTTP and LIVE_${upper}_INDEXER_WS, or none."
+            exit 1
+          fi
+          for value in "$RPC" "$INDEXER_HTTP" "$INDEXER_WS"; do
+            case "$value" in
+              *'"'*|*'\'*|*$'\n'*) echo "::error title=$NETWORK endpoints::An endpoint secret holds a quote, a backslash or a line break."; exit 1 ;;
+            esac
+          done
+          config="${XDG_CONFIG_HOME:-$HOME/.config}/midnight-cast/config.toml"
+          mkdir -p "$(dirname "$config")"
+          printf '\n[networks.%s]\nnetwork_id = "%s"\nrpc = "%s"\nindexer_http = "%s"\nindexer_ws = "%s"\n' \
+            "$NETWORK" "$NETWORK" "$RPC" "$INDEXER_HTTP" "$INDEXER_WS" >> "$config"
+          {
+            echo "LIVE_${upper}_RPC=$RPC"
+            echo "LIVE_${upper}_INDEXER_HTTP=$INDEXER_HTTP"
+            echo "LIVE_${upper}_INDEXER_WS=$INDEXER_WS"
+          } >> "$GITHUB_ENV"
+          echo "### $NETWORK: CI's own endpoints (LIVE_${upper}_* secrets)" >> "$GITHUB_STEP_SUMMARY"
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        variable="BLOCKFROST_${upper}_PROJECT_ID"
+        # Once Blockfrost has closed the network there's nothing to require: the checks report it as unchecked.
+        closed="$(npx tsx scripts/live-endpoints.ts "$NETWORK" 2>/dev/null || true)"
+        if [ -n "$closed" ]; then
+          echo "::notice title=$NETWORK not checked::$closed"
+          echo "### ⏭️ $NETWORK: not checked. $closed" >> "$GITHUB_STEP_SUMMARY"
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        if [ -z "$PROJECT_ID" ]; then
+          if [ "$REQUIRED" = "true" ]; then
+            echo "::error title=$NETWORK not checked::Neither LIVE_${upper}_* endpoint secrets nor $variable is set, so $NETWORK can't be checked. It is required here."
+            exit 1
+          fi
+          echo "::notice title=$NETWORK skipped::No LIVE_${upper}_* endpoints and no Blockfrost $NETWORK token (secret $variable); $NETWORK checks are skipped, not passed."
+          echo "### ⏭️ $NETWORK: skipped (no LIVE_${upper}_* or $variable secret)" >> "$GITHUB_STEP_SUMMARY"
+          echo "configured=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        echo "::add-mask::$PROJECT_ID"
+        echo "$variable=$PROJECT_ID" >> "$GITHUB_ENV"
+        echo "configured=true" >> "$GITHUB_OUTPUT"

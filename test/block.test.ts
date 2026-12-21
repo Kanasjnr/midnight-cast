@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { blockAtHeightCommand } from "../src/commands/block.js";
+import { liveOn } from "./live-networks.js";
 
-const integration = process.env.INTEGRATION === "1";
+const integration = liveOn("preprod");
 
 describe("blockAtHeightCommand", () => {
   it("rejects invalid height", async () => {

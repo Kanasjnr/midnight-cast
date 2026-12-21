@@ -23,11 +23,12 @@ import { txCommand } from "../src/commands/tx.js";
 import { contractCommand } from "../src/commands/contract.js";
 import { dustStatusCommand } from "../src/commands/dust-status.js";
 import { versionsCommand } from "../src/commands/versions.js";
-import { resolveNetwork } from "../src/config.js";
+import { initConfig, resolveNetwork } from "../src/config.js";
 import { networkProjectIdEnv, takeProjectId } from "../src/lib/blockfrost.js";
 import { sanitizeForOutput } from "../src/lib/sanitize.js";
 import { BUILTIN_NETWORKS } from "../src/networks.js";
 import type { EmitResult } from "../src/output.js";
+import { liveEndpointSecrets, liveEndpoints, uncheckableReason } from "./live-endpoints.js";
 import { compareShapes, deprecatedUses, dustExchanges, indexerDocuments, recordingFetch, type Exchange, type FixtureFile } from "./fixtures.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -264,9 +265,17 @@ async function main(): Promise<number> {
   let incomplete = false;
   for (const network of networks.length ? networks : FIXTURE_NETWORKS) {
     if (!BUILTIN_NETWORKS[network]) throw new Error(`Unknown network ${network}`);
+    const unchecked = uncheckableReason(network);
+    if (unchecked) {
+      console.log(`${network}: skipped. ${unchecked}`);
+      continue;
+    }
+    // CI's own endpoints for the network, from the LIVE_<NETWORK>_* secrets, go into this run's config.
+    const own = liveEndpoints(network);
+    if (own) initConfig({ network, ...own });
     // Resolved the way the CLI does: the network's own variable, then the shared one if its ID is for this network.
     const projectId = takeProjectId(resolveNetwork(network, {}, { requireProjectId: false }).rpc).projectId;
-    if (NEEDS_PROJECT_ID.has(network) && !projectId) {
+    if (NEEDS_PROJECT_ID.has(network) && !projectId && !own) {
       if (networks.includes(network)) throw new Error(`${network} needs ${networkProjectIdEnv(network)} to record`);
       console.log(`${network}: skipped, ${networkProjectIdEnv(network)} is not set`);
       continue;
@@ -294,6 +303,10 @@ async function main(): Promise<number> {
     const secret = projectId;
     if (secret && (JSON.stringify(fixture).includes(secret) || schema.includes(secret))) {
       throw new Error(`${network}: the recording contains the Blockfrost project ID; nothing was written`);
+    }
+    // A provider's URL can hold its API key, so CI's own endpoints mustn't end up in a recording either.
+    if (liveEndpointSecrets().some((url) => JSON.stringify(fixture).includes(url) || schema.includes(url))) {
+      throw new Error(`${network}: the recording contains one of CI's endpoint URLs; nothing was written`);
     }
 
     if (!check) {
