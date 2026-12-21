@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (21 December 2026)
+
+A patch release for Blockfrost's shutdown and the networks' move to node 2.1.300. Blockfrost closes Midnight Preprod on 30 December 2026 and Midnight Mainnet on 31 January 2027, and serves midnight-cast's built-in endpoints for both. midnight-cast now gives those dates instead of sending people to create a project. Once a network has closed, it says so, and `config init` takes any other endpoints you have without a project ID. The live checks run through CI's own endpoints, and a network Blockfrost has closed is reported as unchecked rather than failing. Preprod and mainnet are on runtime 2001300 and ledger 9.1.0.2. The service desk runbooks are refreshed, and the examples' toolchain is read from midnight-examples' `toolchain.json`. Nothing breaks: the JSON stays at `schemaVersion` 2.
 
 ### Blockfrost is closing
 - Blockfrost is shutting down: it has taken no new accounts since 1 December 2026, and closes Midnight Preprod on 30 December 2026 and Midnight Mainnet on 31 January 2027. midnight-cast no longer tells anyone to create a Blockfrost project. Where it asked for a project ID (the missing-ID error, `config init`, `config show`, the CLI and MCP help, the agent guide, the plugin's options and the MCP Registry entry), it now gives those dates, says an existing ID works until then, and shows how to point midnight-cast at another provider's endpoints or a node and indexer of your own, which need no project ID
@@ -27,6 +29,7 @@
 - The upgrade pointer to midnight-examples#88, the Ledger 9 migration, shows only for a project below Midnight.js 5, the major that pull request moved to; a project on 5 is told it's behind the examples' 6 without being sent to a migration it has already made
 
 ### Tests & CI
+- The response-shapes check no longer reports schema drift when the contract the fixtures record gets a new action. The indexer returns whichever action is the latest, so a deploy recorded and a call live differed by the fields only a call has (`entryPoint`, `deploy`). It now compares the fields every action has across action types, and everything within the same type. Thanks to @cloudgpuapp (#180)
 - The live checks, smoke and integration tests and the fixture-shape check can reach preprod and mainnet through CI's own endpoints, from the `LIVE_<NETWORK>_RPC`, `LIVE_<NETWORK>_INDEXER_HTTP` and `LIVE_<NETWORK>_INDEXER_WS` repository secrets, which need no project ID and are redacted from every report and refused in recordings. `.github/actions/endpoints` replaces `.github/actions/blockfrost` to set them up
 - Once Blockfrost has closed a network and there are no other endpoints for it, in CI's secrets or the config, it no longer gates releases: `live-check` reports it as unchecked with the reason, on every trigger, closes its live-check issue so it doesn't block publishing, and opens none; the endpoints action requires no secret for it, and every live test suite and the fixture check skip it. Without this, each scheduled run from 30 December would have reported Blockfrost's shutdown as a preprod outage
 - `npm run error-codes` no longer compares a map for a ledger no network runs, and that records no node release, with mainnet's table, which is another ledger's and read as a large drift: it reports that map as not checked, a failed check rather than one to re-run, and still checks the others
