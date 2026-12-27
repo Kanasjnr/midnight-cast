@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Decode
+- The service desk runbooks `decode --raw` links are refreshed to midnightntwrk/servicedesk `c2a388f`: 157 lookup rows across 20 runbooks, up from 138 across 18. Two runbooks are new: one for cross-contract calls that fail before they're submitted, and one for upgrading a deployed contract in place, which also covers `Custom error: 135`
+- A `Failed to construct 'Worker'` error that names a script other than the prover's no longer counts as the browser prover's, and the runtime's re-entrancy error isn't sent to the compile-error runbook, whose string it contains
+
 ## 0.3.1 (21 December 2026)
 
 A patch release for Blockfrost's shutdown and the networks' move to node 2.1.300. Blockfrost closes Midnight Preprod on 30 December 2026 and Midnight Mainnet on 31 January 2027, and serves midnight-cast's built-in endpoints for both. midnight-cast now gives those dates instead of sending people to create a project. Once a network has closed, it says so, and `config init` takes any other endpoints you have without a project ID. The live checks run through CI's own endpoints, and a network Blockfrost has closed is reported as unchecked rather than failing. Preprod and mainnet are on runtime 2001300 and ledger 9.1.0.2. The service desk runbooks are refreshed, and the examples' toolchain is read from midnight-examples' `toolchain.json`. Nothing breaks: the JSON stays at `schemaVersion` 2.
