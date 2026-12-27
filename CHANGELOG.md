@@ -4,6 +4,7 @@
 
 ### Decode
 - The service desk runbooks `decode --raw` links are refreshed to midnightntwrk/servicedesk `c2a388f`: 157 lookup rows across 20 runbooks, up from 138 across 18. Two runbooks are new: one for cross-contract calls that fail before they're submitted, and one for upgrading a deployed contract in place, which also covers `Custom error: 135`
+- A `Failed to construct 'Worker'` error that names a script other than the prover's no longer counts as the browser prover's, and the runtime's re-entrancy error isn't sent to the compile-error runbook, whose string it contains
 
 ## 0.3.1 (21 December 2026)
 
