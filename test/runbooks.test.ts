@@ -67,6 +67,17 @@ describe("the service desk's runbooks in decode", () => {
     expect(titles("Cannot find module '@midnight-ntwrk/midnight-js-contracts'")).toEqual([index.runbooks["sdk-ai-generated-code-errors-runbook"]!.title]);
   });
 
+  it("links the cross-contract call and in-place upgrade runbooks", () => {
+    const linked = (raw: string) => matchRunbooks(raw).flatMap((m) => m.runbooks.map((r) => r.title));
+    const upgrade = index.runbooks["contract-upgrade-in-place-runbook"]!.title;
+    const crossContract = index.runbooks["contract-cross-contract-call-errors-runbook"]!.title;
+    const rejected = index.runbooks["node-1010-custom-error-runbook"]!.title;
+    expect(linked("Contract re-entrancy detected")).toEqual([crossContract]);
+    // The general runbook for a rejected transaction comes first, and code 135 adds the upgrade one.
+    expect(linked("1010: Invalid Transaction: Custom error: 135")).toEqual([rejected, upgrade]);
+    expect(linked("1010: Invalid Transaction: Custom error: 170")).toEqual([rejected]);
+  });
+
   it("links a row listed by a generic string only when the error shows what it's about", () => {
     const first = (raw: string) => matchRunbooks(raw)[0]?.runbooks[0]?.title;
     const proofServer = index.runbooks["proof-server-proving-failures-runbook"]!.title;
