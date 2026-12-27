@@ -72,7 +72,10 @@ describe("the service desk's runbooks in decode", () => {
     const upgrade = index.runbooks["contract-upgrade-in-place-runbook"]!.title;
     const crossContract = index.runbooks["contract-cross-contract-call-errors-runbook"]!.title;
     const rejected = index.runbooks["node-1010-custom-error-runbook"]!.title;
-    expect(linked("Contract re-entrancy detected")).toEqual([crossContract]);
+    // The runtime's message ends with the words of a compile error, whose runbook doesn't apply.
+    const reentrancy = "Contract re-entrancy detected: 'ab12' is already executing on the call stack; re-entrant cross-contract calls are not yet supported";
+    expect(linked(reentrancy)).toEqual([crossContract]);
+    expect(linked("cross-contract calls are not yet supported")).toEqual([index.runbooks["compact-ai-generated-compile-errors-runbook"]!.title]);
     // The general runbook for a rejected transaction comes first, and code 135 adds the upgrade one.
     expect(linked("1010: Invalid Transaction: Custom error: 135")).toEqual([rejected, upgrade]);
     expect(linked("1010: Invalid Transaction: Custom error: 170")).toEqual([rejected]);
@@ -92,6 +95,12 @@ describe("the service desk's runbooks in decode", () => {
     expect(first("npm error notarget No matching version found for @midnight-ntwrk/midnight-js-contracts@7.0.0")).toBe(aiSdk);
     expect(first("npm warn EBADENGINE Unsupported engine registry.npmjs.org")).toBe(setup);
     expect(first("TypeError: x is undefined for contract state")).toBeUndefined();
+    // A worker that failed to start is the prover's unless the browser names another script.
+    const worker = "SecurityError: Failed to construct 'Worker'";
+    const prover = index.runbooks["wallet-browser-wasm-prover-runbook"]!.title;
+    expect(first(worker)).toBe(prover);
+    expect(first(`${worker}: Script at 'http://localhost:3000/assets/proof-worker.js' cannot be accessed from origin 'null'`)).toBe(prover);
+    expect(first(`${worker}: Script at 'https://cdn.example.com/editor.worker.js' cannot be accessed from origin 'http://localhost:3000'`)).toBeUndefined();
   });
 
   it("doesn't put a row's conditional runbook first once its first runbook is listed", () => {
