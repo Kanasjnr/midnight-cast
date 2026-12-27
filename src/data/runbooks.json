@@ -1,6 +1,6 @@
 {
   "repo": "midnightntwrk/servicedesk",
-  "commit": "2fa9c25bcadacf40f58113700fdf90a38104a5b5",
+  "commit": "c2a388f0fc92b33e734a0e67f81e42aad4cef4f8",
   "runbooks": {
     "cnight-dust-duplicate-registration-runbook": {
       "title": "cNIGHT→DUST duplicate registrations",
@@ -73,6 +73,14 @@
     "wallet-browser-wasm-prover-runbook": {
       "title": "Proving in the browser with WasmProver fails or never finishes",
       "url": "https://github.com/midnightntwrk/servicedesk/blob/main/runbooks/wallet-browser-wasm-prover-runbook/wallet-browser-wasm-prover-runbook.md"
+    },
+    "contract-upgrade-in-place-runbook": {
+      "title": "Upgrading a deployed contract in place: new circuits, changed circuits, and the maintenance key",
+      "url": "https://github.com/midnightntwrk/servicedesk/blob/main/runbooks/contract-upgrade-in-place-runbook/contract-upgrade-in-place-runbook.md"
+    },
+    "contract-cross-contract-call-errors-runbook": {
+      "title": "A cross-contract call fails before it is submitted",
+      "url": "https://github.com/midnightntwrk/servicedesk/blob/main/runbooks/contract-cross-contract-call-errors-runbook/contract-cross-contract-call-errors-runbook.md"
     }
   },
   "lookups": [
@@ -192,8 +200,10 @@
         ]
       ],
       "runbooks": [
-        "contract-batched-deploy-runbook"
-      ]
+        "contract-batched-deploy-runbook",
+        "contract-upgrade-in-place-runbook"
+      ],
+      "advice": "Batched deploy (and Upgrade in place)"
     },
     {
       "match": [
@@ -1529,12 +1539,206 @@
     {
       "match": [
         [
+          "Failed to construct 'Worker'"
+        ]
+      ],
+      "when": "Failed to construct 'Worker' while proving in a browser",
+      "runbooks": [
+        "wallet-browser-wasm-prover-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
           "PROOF_GENERATION_ERROR"
         ]
       ],
       "when": "PROOF_GENERATION_ERROR from an app's own wrapper around browser proving",
       "runbooks": [
         "wallet-browser-wasm-prover-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "Deployed verifier key differs from the local one"
+        ]
+      ],
+      "runbooks": [
+        "contract-upgrade-in-place-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "is already defined for contract at address"
+        ]
+      ],
+      "runbooks": [
+        "contract-upgrade-in-place-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "index out of bounds in idx"
+        ]
+      ],
+      "runbooks": [
+        "contract-upgrade-in-place-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "Custom error: 135"
+        ]
+      ],
+      "when": "Custom error: 135 on insertVerifierKey, removeVerifierKey or replaceAuthority",
+      "runbooks": [
+        "contract-upgrade-in-place-runbook",
+        "node-1010-custom-error-runbook"
+      ],
+      "advice": "Upgrading a deployed contract in place: new circuits, changed circuits, and the maintenance key (and Node rejects a transaction (1010, Custom error: N))"
+    },
+    {
+      "match": [
+        [
+          "could not be bound to an implementation"
+        ]
+      ],
+      "runbooks": [
+        "contract-cross-contract-call-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "the module provider has no binding for this address"
+        ]
+      ],
+      "runbooks": [
+        "contract-cross-contract-call-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "the circuit context carries no module provider"
+        ]
+      ],
+      "runbooks": [
+        "contract-cross-contract-call-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "the resolved module does not implement the contract type"
+        ]
+      ],
+      "runbooks": [
+        "contract-cross-contract-call-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "is not among the module's provable circuits"
+        ]
+      ],
+      "runbooks": [
+        "contract-cross-contract-call-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "in the resolved module but"
+        ]
+      ],
+      "runbooks": [
+        "contract-cross-contract-call-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "the deployed contract has no operation for this circuit, or its operation carries no verifier key"
+        ]
+      ],
+      "runbooks": [
+        "contract-cross-contract-call-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "loading the resolved module rejected"
+        ]
+      ],
+      "runbooks": [
+        "contract-cross-contract-call-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "Contract re-entrancy detected"
+        ]
+      ],
+      "runbooks": [
+        "contract-cross-contract-call-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "calls to witnesses in non-root contracts are not yet supported"
+        ]
+      ],
+      "runbooks": [
+        "contract-cross-contract-call-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "No ZK artifact bundle matches the deployed verifier key"
+        ]
+      ],
+      "runbooks": [
+        "contract-cross-contract-call-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "a contract type cannot declare circuit"
+        ]
+      ],
+      "runbooks": [
+        "contract-cross-contract-call-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "contract implements failure"
+        ]
+      ],
+      "runbooks": [
+        "contract-cross-contract-call-errors-runbook"
+      ]
+    },
+    {
+      "match": [
+        [
+          "contract call contract reference might disclose the witness value"
+        ]
+      ],
+      "runbooks": [
+        "contract-cross-contract-call-errors-runbook"
       ]
     }
   ]

@@ -61,6 +61,10 @@ const NEEDS_CONTEXT = new Map<string, RegExp>([
   ["No matching version found for", MIDNIGHT_PACKAGE],
   ["has no exported member named", MIDNIGHT_PACKAGE],
   ["is undefined for contract", /verifier|circuit|deploy/i],
+  // Any web app's worker can fail this way: when the browser names the script, it has to be the prover's.
+  ["Failed to construct 'Worker'", /^(?![\s\S]*Script at )|proof|prov(?:e|ing)|wasm|zkir|midnight/i],
+  // The compiler's message. The runtime's ends "re-entrant cross-contract calls are not yet supported", with its own row.
+  ["cross-contract calls are not yet supported", /^(?![\s\S]*re-entrant)/i],
 ]);
 
 function inContext(text: string, parts: string[]): boolean {
